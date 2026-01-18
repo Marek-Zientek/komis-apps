@@ -190,3 +190,58 @@ body {
         color: $primary-blue-hover;
     }
 }
+
+
+/* --- NAPRAWIONY BOX OPIEKUNA --- */
+
+// Animacja wjazdu
+@keyframes slideInTop {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.caretaker-interactive {
+    animation: slideInTop 0.6s ease-out forwards;
+    
+    .caretaker-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        border-left: 5px solid $primary-blue;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        cursor: pointer;
+
+        // Domyślny stan "zwinięty"
+        .caretaker-details {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out, opacity 0.3s ease;
+        }
+
+        // --- INTERAKCJA HOVER (Najazd myszką) ---
+        &:hover {
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+
+            // Obracamy strzałkę
+            .expand-icon {
+                transform: rotate(180deg);
+                color: $primary-blue;
+            }
+
+            // Rozwijamy treść (magia dzieje się tutaj)
+            .caretaker-details {
+                max-height: 400px; /* Musi być więcej niż treść */
+                opacity: 1;
+            }
+        }
+    }
+
+    // Styl dla linku "Inne oferty"
+    .hover-underline:hover {
+        text-decoration: underline !important;
+        color: $primary-blue !important;
+    }
+}

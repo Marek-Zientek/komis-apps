@@ -483,3 +483,31 @@ def brand_view(request, brand_name):
 @login_required(login_url='/admin/login/')
 def help_view(request):
     return render(request, 'inventory/help.html')
+
+
+
+# --- DODAJ TO NA KOŃCU PLIKU ---
+
+def vehicle_list(request):
+    # 1. Pobierz wszystkie dostępne auta
+    vehicles = Vehicle.objects.filter(status='ON_YARD').order_by('-created_at')
+    
+    # 2. Sprawdź, czy w adresie jest "?caretaker=1"
+    caretaker_id = request.GET.get('caretaker')
+    caretaker = None
+    
+    if caretaker_id:
+        # Jeśli jest filtr, zawęź listę aut do tego opiekuna
+        vehicles = vehicles.filter(caretaker_id=caretaker_id)
+        # Pobierz dane opiekuna, żeby wyświetlić nagłówek "Oferty Marka"
+        from .models import Caretaker
+        try:
+            caretaker = Caretaker.objects.get(id=caretaker_id)
+        except Caretaker.DoesNotExist:
+            pass
+
+    context = {
+        'vehicles': vehicles,
+        'caretaker': caretaker, # Przekazujemy obiekt opiekuna do szablonu
+    }
+    return render(request, 'inventory/vehicle_list.html', context)

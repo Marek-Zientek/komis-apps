@@ -26,4 +26,6 @@ urlpatterns = [
     
     # SEO Landing Pages (To musi być na końcu, żeby nie "kradło" innych adresów)
     path('samochody/<str:brand_name>/', views.brand_view, name='brand_view'),
+
+    path('pojazdy/', views.vehicle_list, name='vehicle_list'),
 ]

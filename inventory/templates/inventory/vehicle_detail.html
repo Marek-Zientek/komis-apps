@@ -77,6 +77,64 @@
         <h1 class="fw-bold h3">{{ vehicle.title }}</h1>
         <div class="text-danger fw-bold h2">{{ vehicle.price }} PLN</div>
     </div>
+    {% if vehicle.caretaker %}
+<div class="caretaker-interactive mb-4">
+    <div class="caretaker-card">
+        
+        <div class="caretaker-header d-flex align-items-center p-3">
+            <div class="position-relative me-3">
+                {% if vehicle.caretaker.photo %}
+                    <img src="{{ vehicle.caretaker.photo.url }}" 
+                         alt="{{ vehicle.caretaker.name }}" 
+                         class="caretaker-img rounded-circle"
+                         style="width: 60px; height: 60px; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                {% else %}
+                    <div class="caretaker-placeholder rounded-circle bg-light d-flex align-items-center justify-content-center"
+                         style="width: 60px; height: 60px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                        <i class="fas fa-user text-secondary"></i>
+                    </div>
+                {% endif %}
+                <span class="status-dot position-absolute bottom-0 start-100 translate-middle p-1 bg-success border border-light rounded-circle"></span>
+            </div>
+            
+            <div class="flex-grow-1">
+                <span class="text-uppercase text-primary fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">Opiekun oferty</span>
+                <h5 class="mb-0 fw-bolder text-dark">{{ vehicle.caretaker.name }}</h5>
+                <small class="text-muted d-block" style="font-size: 0.8rem;">Kliknij, aby zobaczyć kontakt</small>
+            </div>
+
+            <div class="expand-icon text-muted" style="transition: transform 0.3s;">
+                <i class="fas fa-chevron-down fa-lg"></i>
+            </div>
+        </div>
+
+        <div class="caretaker-details">
+            <div class="details-content p-3 pt-0 border-top mt-2">
+                <p class="text-muted small mb-3 text-center">
+                    Chętnie odpowiem na pytania dotyczące tego samochodu.
+                </p>
+                
+                <div class="d-grid gap-2">
+                    <a href="tel:{{ vehicle.caretaker.phone }}" class="btn btn-primary py-2 shadow-sm">
+                        <i class="fas fa-phone-alt me-2"></i> {{ vehicle.caretaker.phone }}
+                    </a>
+                    
+                    <a href="mailto:{{ vehicle.caretaker.email }}" class="btn btn-light border py-2">
+                        <i class="fas fa-envelope me-2"></i> Napisz wiadomość
+                    </a>
+
+                    <a href="{% url 'vehicle_list' %}?caretaker={{ vehicle.caretaker.id }}" class="text-center text-muted small mt-2 text-decoration-none hover-underline">
+                        Zobacz inne oferty tego opiekuna <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endif %}
+
+
 
     <div class="row">
         <div class="col-lg-8">

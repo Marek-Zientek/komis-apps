@@ -6,8 +6,9 @@ from django.forms import CheckboxSelectMultiple
 
 # Importujemy wszystkie Twoje modele
 from .models import (
-    CarMake, CarModel, FuelType, GearboxType, BodyType, DriveType, 
-    Branch, Vehicle, VehicleImage, Lead, VehicleEquipment, EquipmentCategory
+    Vehicle, VehicleImage, VehicleEquipment, EquipmentCategory,
+    CarMake, CarModel, Branch, FuelType, GearboxType, BodyType, DriveType,
+    Lead, Caretaker  # <--- Musisz dopisać to tutaj!
 )
 
 # --- REJESTRACJA PROSTYCH SŁOWNIKÓW ---
@@ -67,40 +68,49 @@ class VehicleImageInline(admin.TabularInline):
 # --- 6. GŁÓWNY PANEL POJAZDU (CMS) ---
 @admin.register(Vehicle)
 class VehicleAdmin(admin.ModelAdmin):
-    # --- ZMIANA TUTAJ: Dodałem 'status' do tej listy ---
-    list_display = ('main_image_thumbnail', 'title_display', 'price', 'year', 'is_featured', 'status', 'admin_actions')
-    
-    # Te pola są edytowalne na liście (muszą być też w list_display!)
+    list_display = ('main_image_thumbnail', 'title_display', 'price', 'year', 'is_featured', 'status', 'caretaker_display')
     list_editable = ('is_featured', 'price', 'status')
-    
-    list_filter = ('status', 'make', 'fuel_type', 'year')
+    list_filter = ('status', 'make', 'fuel_type', 'year', 'caretaker') # Teraz to zadziała!
     search_fields = ('title', 'vin', 'make__name', 'model__name')
     readonly_fields = ('slug', 'created_at', 'updated_at')
     
+    # TUTAJ DZIEJE SIĘ MAGIA UKŁADANIA PÓL (Punkt 2 z Twojej listy)
     fieldsets = (
         ('Podstawowe informacje', {
-            'fields': (('make', 'model'), 'year', 'vin', 'branch', 'caretaker')
+            'fields': (
+                ('make', 'model', 'generation'),
+                ('year', 'vin'),
+                ('branch', 'caretaker') # Opiekun obok Lokalizacji
+            )
         }),
         ('Status i Cena', {
-            'fields': ('status', 'price', 'purchase_price', 'invoice_type')
+            'fields': (
+                ('status', 'is_featured'),
+                ('price', 'purchase_price'),
+                'invoice_type'
+            )
         }),
-        ('Dane techniczne', {
-            'fields': (('mileage', 'capacity', 'power'), ('fuel_type', 'gearbox', 'body_type', 'drive_type'))
+        ('Dane techniczne', { 
+            'fields': (
+                ('capacity', 'power', 'mileage'), 
+                ('fuel_type', 'gearbox', 'drive_type'),
+                'body_type'
+            )
         }),
         ('Wyposażenie', {
-            'description': 'Zaznacz elementy wyposażenia pojazdu.',
-            'fields': ('equipment',)
+            'description': 'Wybierz wyposażenie, klikając strzałki lub dwukrotnie na element.',
+            'fields': ('equipment',) 
         }),
-        ('Marketing - SEO', {
-            'fields': ('title', 'slug', 'is_featured') 
-        }),
-        ('Opis Pojazdu', {
-            'fields': ('description',) 
+        ('Marketing (SEO & Opis)', {
+            'fields': ('title', 'slug', 'description') 
         }),
         ('Zdjęcie Główne', {
             'fields': ('main_image',)
         }),
     )
+    
+    # NAPRAWA WYPOSAŻENIA (Punkt 3 z Twojej listy)
+    filter_horizontal = ('equipment',) 
     
     inlines = [VehicleImageInline]
 
@@ -114,32 +124,9 @@ class VehicleAdmin(admin.ModelAdmin):
         return f"{obj.make} {obj.model} ({obj.year})"
     title_display.short_description = "Pojazd"
 
-    def admin_actions(self, obj):
-        return format_html(
-            '<a class="button" href="{}">Podgląd</a>&nbsp;'
-            '<a class="button" href="{}">PDF</a>',
-            obj.get_absolute_url(),
-            reverse('generate_offer_pdf', args=[obj.slug])
-        )
-    admin_actions.short_description = "Szybkie akcje"
-
-    # --- AKCJE MASOWE (LISTA ROZWIJANA) ---
-    actions = ['make_sold', 'make_reserved', 'make_available']
-
-    @admin.action(description='Zmień status na: SPRZEDANY')
-    def make_sold(self, request, queryset):
-        queryset.update(status='SOLD')
-        self.message_user(request, "Oznaczono wybrane auta jako Sprzedane.")
-
-    @admin.action(description='Zmień status na: ZAREZERWOWANY')
-    def make_reserved(self, request, queryset):
-        queryset.update(status='RESERVED')
-        self.message_user(request, "Oznaczono wybrane auta jako Zarezerwowane.")
-
-    @admin.action(description='Zmień status na: NA PLACU')
-    def make_available(self, request, queryset):
-        queryset.update(status='ON_YARD')
-        self.message_user(request, "Przywrócono wybrane auta na plac.")
+    def caretaker_display(self, obj):
+        return obj.caretaker.name if obj.caretaker else "-"
+    caretaker_display.short_description = "Opiekun"
 
 # --- 7. ZAPYTANIA KLIENTÓW (LEADY) ---
 @admin.register(Lead)
@@ -162,3 +149,17 @@ class LeadAdmin(admin.ModelAdmin):
             return format_html('<a href="/admin/inventory/vehicle/{}/change/">{}</a>', obj.vehicle.id, obj.vehicle)
         return "Pojazd usunięty"
     vehicle_link.short_description = "Dotyczy auta"
+
+# Na samym dole admin.py lub tam gdzie inne rejestracje
+@admin.register(Caretaker)
+class CaretakerAdmin(admin.ModelAdmin):
+    list_display = ('name', 'phone', 'email', 'photo_preview')
+    
+    def photo_preview(self, obj):
+        if obj.photo:
+            return format_html('<img src="{}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;" />', obj.photo.url)
+        return "-"
+
+class VehicleImageInline(admin.TabularInline):
+    model = VehicleImage
+    extra = 1

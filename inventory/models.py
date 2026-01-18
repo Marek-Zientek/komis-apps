@@ -92,24 +92,19 @@ class EquipmentCategory(models.Model):
         ordering = ['order', 'name']
 
 class VehicleEquipment(models.Model):
-    # ... pola bez zmian ...
-    category = models.ForeignKey(EquipmentCategory, on_delete=models.CASCADE, related_name='items', verbose_name="Kategoria", null=True, blank=True)
-    name = models.CharField(max_length=100, unique=True, verbose_name="Nazwa opcji")
+    # Zakładam, że masz tam pole 'name' i 'category' (jeśli masz inne nazwy pól, dostosuj)
+    name = models.CharField(max_length=100, verbose_name="Nazwa wyposażenia")
+    category = models.ForeignKey(EquipmentCategory, on_delete=models.CASCADE, related_name='items', verbose_name="Kategoria")
 
-    def clean(self):
-        # Sprawdzamy duplikat nazwy
-        if VehicleEquipment.objects.filter(name__iexact=self.name).exclude(pk=self.pk).exists():
-            raise ValidationError(f"Opcja wyposażenia '{self.name}' już istnieje.")
+    # --- TO JEST KLUCZ DO NAPRAWY "VehicleEquipment object (35)" ---
+    def __str__(self):
+        return self.name
 
-    def save(self, *args, **kwargs):
-        # ... logika czyszczenia bez zmian ...
-        if self.name and len(self.name) > 3 and not self.name.isupper():
-             self.name = self.name.strip().capitalize()
-        else:
-             self.name = self.name.strip()
-        super().save(*args, **kwargs)
-    
-    # ... reszta bez zmian ...
+    # --- TO NAPRAWI NAZWĘ W BOCZNYM MENU (Zrzut 3) ---
+    class Meta:
+        verbose_name = "Element wyposażenia"
+        verbose_name_plural = "Wyposażenie"
+        ordering = ['name'] # Opcjonalnie: sortuje alfabetycznie
 
 # --- 3. GŁÓWNE MODELE (MARKA, MODEL, ODDZIAŁ) ---
 class CarMake(models.Model):
@@ -157,6 +152,20 @@ class Branch(models.Model):
     def __str__(self): return f"{self.name} ({self.city})"
     class Meta: verbose_name = "Oddział"; verbose_name_plural = "Oddziały"
 
+# --- DODAJ TO PRZED MODELEM VEHICLE ---
+class Caretaker(models.Model):
+    name = models.CharField(max_length=100, verbose_name="Imię i Nazwisko")
+    phone = models.CharField(max_length=20, verbose_name="Telefon")
+    email = models.EmailField(verbose_name="Email")
+    photo = models.ImageField(upload_to='caretakers/', verbose_name="Zdjęcie (Avatar)", blank=True, null=True)
+    
+    def __str__(self):
+        return self.name
+    
+    class Meta:
+        verbose_name = "Opiekun oferty"
+        verbose_name_plural = "Opiekunowie"
+
 # --- 4. POJAZD (VEHICLE) ---
 class Vehicle(models.Model):
     STATUS_CHOICES = [
@@ -198,7 +207,7 @@ class Vehicle(models.Model):
     
     main_image = models.ImageField(upload_to='vehicles/', blank=True, null=True, verbose_name="Zdjęcie główne")
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, verbose_name="Lokalizacja")
-    caretaker = models.CharField(max_length=100, blank=True, verbose_name="Opiekun oferty")
+    caretaker = models.ForeignKey(Caretaker, on_delete=models.SET_NULL, null=True, verbose_name="Opiekun oferty")
     
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ON_YARD', verbose_name="Status")
     created_at = models.DateTimeField(auto_now_add=True)

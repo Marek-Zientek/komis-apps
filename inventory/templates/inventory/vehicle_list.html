@@ -1,219 +1,65 @@
+{% extends 'inventory/base.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="pl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lista Ofert - System Komisowy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <style>
-        .card-img-top { height: 200px; object-fit: cover; }
-        .price-tag { font-size: 1.25rem; font-weight: bold; color: #198754; }
-        .filter-box { background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #dee2e6; }
-        .vehicle-card { transition: transform 0.2s; }
-        .vehicle-card:hover { transform: translateY(-5px); }
-    </style>
-</head>
-<body class="bg-light">
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 sticky-top">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="/"><i class="bi bi-car-front-fill"></i> TWOJA FIRMA</a>
-        <div class="d-flex">
-            <a href="/admin/" class="btn btn-outline-light btn-sm">Panel Pracownika</a>
+{% block content %}
+<div class="container py-5">
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            {% if caretaker %}
+                <div class="alert alert-info d-flex align-items-center">
+                    <i class="fas fa-user-tie fa-2x me-3"></i>
+                    <div>
+                        <h4 class="alert-heading mb-0">Oferty opiekuna: <strong>{{ caretaker.name }}</strong></h4>
+                        <p class="mb-0">Przeglądasz samochody przypisane do tego doradcy.</p>
+                    </div>
+                    <a href="{% url 'vehicle_list' %}" class="btn btn-outline-dark ms-auto btn-sm">
+                        <i class="fas fa-times me-1"></i> Pokaż wszystkie
+                    </a>
+                </div>
+            {% else %}
+                <h2 class="fw-bold">Nasza oferta</h2>
+                <p class="text-muted">Znajdź samochód idealny dla siebie</p>
+            {% endif %}
         </div>
     </div>
-</nav>
 
-<div class="container pb-5">
     <div class="row">
-        
-        <div class="col-lg-3 mb-4">
-            <div class="filter-box shadow-sm sticky-top" style="top: 80px; z-index: 1;">
-                <h5 class="fw-bold mb-3"><i class="bi bi-funnel-fill"></i> Filtrowanie</h5>
+        {% for car in vehicles %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 shadow-sm border-0 vehicle-card">
+                <div class="position-relative">
+                    {% if car.main_image %}
+                        <img src="{{ car.main_image.url }}" class="card-img-top" alt="{{ car.title }}" style="height: 200px; object-fit: cover;">
+                    {% else %}
+                        <div class="bg-light text-center py-5" style="height: 200px;">Brak zdjęcia</div>
+                    {% endif %}
+                    <span class="badge bg-primary position-absolute top-0 end-0 m-2">{{ car.year }}</span>
+                </div>
                 
-                <form method="GET" action="/">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-truncate">{{ car.make }} {{ car.model }}</h5>
+                    <p class="card-text text-muted small">{{ car.version|default:"" }}</p>
+                    <h4 class="text-primary fw-bold">{{ car.price }} PLN</h4>
                     
-                    <div class="mb-2">
-                        <label class="form-label fw-bold small mb-1">Marka</label>
-                        <select name="make" class="form-select form-select-sm">
-                            <option value="">Wszystkie marki</option>
-                            {% for make in available_makes %}
-                            <option value="{{ make }}" {% if filters.make == make %}selected{% endif %}>
-                                {{ make }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="mb-2">
-                        <label class="form-label fw-bold small mb-1">Model / Szukaj</label>
-                        <input type="text" name="model" class="form-control form-select-sm" placeholder="np. A4..." value="{{ filters.model|default:'' }}">
-                    </div>
-
-                    <div class="mb-2">
-                        <label class="form-label fw-bold small mb-1">Cena (PLN)</label>
-                        <div class="row g-1">
-                            <div class="col-6"><input type="number" name="price_min" class="form-control form-control-sm" placeholder="Od" value="{{ filters.price_min }}"></div>
-                            <div class="col-6"><input type="number" name="price_max" class="form-control form-control-sm" placeholder="Do" value="{{ filters.price_max }}"></div>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small mb-1">Rok produkcji</label>
-                        <div class="row g-1">
-                            <div class="col-6"><input type="number" name="year_min" class="form-control form-control-sm" placeholder="Od" value="{{ filters.year_min }}"></div>
-                            <div class="col-6"><input type="number" name="year_max" class="form-control form-control-sm" placeholder="Do" value="{{ filters.year_max }}"></div>
-                        </div>
-                    </div>
-
-                    <div class="d-grid mb-3">
-                        <button class="btn btn-outline-dark btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilters" aria-expanded="false">
-                            <i class="bi bi-sliders"></i> Wyszukiwanie zaawansowane
-                        </button>
-                    </div>
-
-                    <div class="collapse {% if filters.fuel or filters.mileage_min or filters.power_min %}show{% endif %}" id="advancedFilters">
-                        <div class="card card-body bg-light border-0 p-2 mb-3">
-                            
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">Przebieg (km)</label>
-                                <div class="row g-1">
-                                    <div class="col-6"><input type="number" name="mileage_min" class="form-control form-control-sm" placeholder="Od" value="{{ filters.mileage_min }}"></div>
-                                    <div class="col-6"><input type="number" name="mileage_max" class="form-control form-control-sm" placeholder="Do" value="{{ filters.mileage_max }}"></div>
-                                </div>
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">Moc (KM)</label>
-                                <div class="row g-1">
-                                    <div class="col-6"><input type="number" name="power_min" class="form-control form-control-sm" placeholder="Od" value="{{ filters.power_min }}"></div>
-                                    <div class="col-6"><input type="number" name="power_max" class="form-control form-control-sm" placeholder="Do" value="{{ filters.power_max }}"></div>
-                                </div>
-                            </div>
-                            
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">Pojemność (cm3)</label>
-                                <div class="row g-1">
-                                    <div class="col-6"><input type="number" name="capacity_min" class="form-control form-control-sm" placeholder="Od" value="{{ filters.capacity_min }}"></div>
-                                    <div class="col-6"><input type="number" name="capacity_max" class="form-control form-control-sm" placeholder="Do" value="{{ filters.capacity_max }}"></div>
-                                </div>
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">Paliwo</label>
-                                <select name="fuel" class="form-select form-select-sm">
-                                    <option value="">Dowolne</option>
-                                    {% for fuel in fuel_choices %}
-                                    <option value="{{ fuel.id }}" {% if filters.fuel == fuel.id|stringformat:"s" %}selected{% endif %}>{{ fuel.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">Skrzynia biegów</label>
-                                <select name="gearbox" class="form-select form-select-sm">
-                                    <option value="">Dowolna</option>
-                                    {% for box in gearbox_choices %}
-                                    <option value="{{ box.id }}" {% if filters.gearbox == box.id|stringformat:"s" %}selected{% endif %}>{{ box.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">Napęd</label>
-                                <select name="drive" class="form-select form-select-sm">
-                                    <option value="">Dowolny</option>
-                                    {% for drive in drive_choices %}
-                                    <option value="{{ drive.id }}" {% if filters.drive == drive.id|stringformat:"s" %}selected{% endif %}>{{ drive.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">Nadwozie</label>
-                                <select name="body" class="form-select form-select-sm">
-                                    <option value="">Dowolne</option>
-                                    {% for body in body_choices %}
-                                    <option value="{{ body.id }}" {% if filters.body == body.id|stringformat:"s" %}selected{% endif %}>{{ body.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-
-                            <div class="form-check mt-2">
-                                <input class="form-check-input" type="checkbox" name="accident_free" value="on" id="accCheck" {% if filters.accident_free %}checked{% endif %}>
-                                <label class="form-check-label small" for="accCheck">
-                                    Tylko bezwypadkowe
-                                </label>
-                            </div>
-
-                        </div>
-                    </div>
-                    <div class="d-grid gap-2 mt-3">
-                        <button type="submit" class="btn btn-primary">Pokaż wyniki</button>
-                        <a href="/" class="btn btn-outline-secondary btn-sm">Wyczyść wszystkie</a>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <div class="col-lg-9">
-            
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4 class="mb-0">Dostępne samochody</h4>
-                <span class="badge bg-secondary">{{ vehicles.count }} ofert</span>
-            </div>
-
-            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-                {% for car in vehicles %}
-                <div class="col">
-                    <div class="card h-100 shadow-sm border-0 vehicle-card">
-                        <a href="{% url 'vehicle_detail' car.make car.model car.id %}" class="text-decoration-none text-dark">
-                            
-                            <div class="position-relative">
-                                {% if car.main_image %}
-                                    <img src="{{ car.main_image.url }}" class="card-img-top" alt="{{ car.make }}">
-                                {% else %}
-                                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center text-white">
-                                        <i class="bi bi-camera-fill fs-1"></i>
-                                    </div>
-                                {% endif %}
-                                <span class="position-absolute top-0 end-0 badge bg-primary m-2">{{ car.year }}</span>
-                            </div>
-                            
-                            <div class="card-body">
-                                <h5 class="card-title fw-bold text-truncate">{{ car.make }} {{ car.model }}</h5>
-                                <div class="mb-2 text-muted small">
-                                    {{ car.generation|default:"" }}
-                                </div>
-                                
-                                <div class="row g-0 mb-3 small text-muted">
-                                    <div class="col-6 border-end pe-2 text-end"><i class="bi bi-speedometer2"></i> {{ car.mileage }} km</div>
-                                    <div class="col-6 ps-2"><i class="bi bi-fuel-pump"></i> {{ car.fuel_type|default:"-" }}</div>
-                                </div>
-
-                                <div class="d-flex justify-content-between align-items-end mt-auto border-top pt-3">
-                                    <div class="price-tag">{{ car.price }} PLN</div>
-                                    <span class="btn btn-outline-primary btn-sm rounded-pill">Zobacz &rarr;</span>
-                                </div>
-                            </div>
-                        </a>
+                    <div class="d-flex justify-content-between text-muted small mt-3 pt-3 border-top">
+                        <span><i class="fas fa-tachometer-alt me-1"></i> {{ car.mileage }} km</span>
+                        <span><i class="fas fa-gas-pump me-1"></i> {{ car.fuel_type }}</span>
                     </div>
                 </div>
-                {% empty %}
-                <div class="col-12 text-center py-5">
-                    <div class="display-1 text-muted mb-3"><i class="bi bi-search"></i></div>
-                    <h3>Nie znaleziono samochodów</h3>
-                    <p class="text-muted">Spróbuj zmienić parametry wyszukiwania.</p>
-                    <a href="/" class="btn btn-primary mt-3">Pokaż wszystkie</a>
+                
+                <div class="card-footer bg-white border-0 pb-3">
+                    <a href="{% url 'vehicle_detail' car.slug %}" class="btn btn-outline-primary w-100 fw-bold">
+                        Zobacz szczegóły
+                    </a>
                 </div>
-                {% endfor %}
             </div>
         </div>
+        {% empty %}
+            <div class="col-12 text-center py-5">
+                <h3 class="text-muted">Niestety, aktualnie brak samochodów spełniających kryteria.</h3>
+            </div>
+        {% endfor %}
     </div>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+{% endblock %}
