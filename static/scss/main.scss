@@ -1,0 +1,21 @@
+/* 1. ZMIENNE */
+@import 'abstracts/variables';
+
+/* 2. STYLE GLOBALE */
+body {
+    font-family: $font-stack;
+    background-color: $bg-gray;
+    color: $text-dark;
+}
+
+a {
+    text-decoration: none;
+}
+
+/* 3. KOMPONENTY I STRONY */
+@import 'components/buttons';
+@import 'components/navbar';
+@import 'components/footer';
+@import 'pages/vehicle-detail';
+@import 'pages/index';
+@import 'pages/contact';

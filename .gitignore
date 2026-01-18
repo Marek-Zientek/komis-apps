@@ -1,0 +1,25 @@
+# Python / Django
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+db.sqlite3
+.DS_Store
+
+# Środowisko wirtualne (zmień nazwę jeśli masz inną, np. env, venv)
+virtualenv/
+venv/
+.env
+
+# Pliki statyczne i media
+# (Śledzimy pliki źródłowe w 'static/', ale NIE te zebrane w 'public_static'/'staticfiles')
+public_static/
+staticfiles/
+media/
+
+# Logi
+*.log
+
+# IDE (jeśli używasz VS Code lub PyCharm)
+.vscode/
+.idea/

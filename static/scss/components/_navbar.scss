@@ -1,0 +1,68 @@
+@import '../abstracts/variables';
+
+.navbar-otomoto {
+    background-color: white;
+    box-shadow: $shadow-light;
+    padding: 15px 0; // Wyższy, bardziej "oddechowy" pasek
+    border-bottom: 1px solid #f0f0f0;
+
+    .navbar-brand {
+        display: flex;
+        align-items: center;
+        padding: 0; // Reset paddingu
+        
+        img {
+            height: 50px; // <--- ZWIĘKSZONA WYSOKOŚĆ
+            width: auto;  // Szerokość dopasuje się sama
+            margin-right: 0;
+            display: block;
+        }
+    
+
+        // Opcjonalnie: jeśli logo to sam znaczek, a tekst chcesz pisać
+        span {
+            font-weight: 900;
+            font-size: 24px;
+            color: $text-dark;
+            letter-spacing: -1px;
+            
+            .highlight {
+                color: $primary-blue;
+            }
+        }
+    }
+
+    .nav-link {
+        font-weight: 700;
+        color: $text-dark;
+        font-size: 15px;
+        margin: 0 10px;
+        transition: color 0.2s;
+
+        &:hover, &.active {
+            color: $primary-blue;
+        }
+        
+        i {
+            margin-right: 5px;
+            color: $text-gray;
+        }
+    }
+
+    // Przycisk "Kontakt" w menu (wyróżniony)
+    .btn-nav-contact {
+        background-color: $price-red;
+        color: white !important;
+        padding: 8px 20px;
+        border-radius: 4px;
+        transition: 0.2s;
+        
+        i { color: white; }
+
+        &:hover {
+            background-color: darken($price-red, 10%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(231, 76, 60, 0.3);
+        }
+    }
+}

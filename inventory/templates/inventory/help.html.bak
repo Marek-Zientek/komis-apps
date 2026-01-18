@@ -1,0 +1,152 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Centrum Pomocy - Drupeo CMS{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold"><i class="fas fa-life-ring text-primary me-2"></i>Centrum Wiedzy</h1>
+            <p class="text-muted">Instrukcje obs³ugi systemu dla pracowników i administratorów.</p>
+        </div>
+        <a href="/admin/" class="btn btn-dark"><i class="fas fa-cog me-2"></i>Panel Admina</a>
+    </div>
+
+    <ul class="nav nav-tabs mb-4" id="helpTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold" id="seller-tab" data-bs-toggle="tab" data-bs-target="#seller" type="button">
+                <i class="fas fa-user-tie me-2"></i>Dla Sprzedawcy
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold" id="manager-tab" data-bs-toggle="tab" data-bs-target="#manager" type="button">
+                <i class="fas fa-tasks me-2"></i>Zarz¹dzanie Ofert¹
+            </button>
+        </li>
+        {% if request.user.is_superuser %}
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold text-danger" id="dev-tab" data-bs-toggle="tab" data-bs-target="#dev" type="button">
+                <i class="fas fa-code me-2"></i>Developer / Server
+            </button>
+        </li>
+        {% endif %}
+    </ul>
+
+    <div class="tab-content bg-white p-4 rounded shadow-sm border" id="helpTabsContent">
+        
+        <div class="tab-pane fade show active" id="seller" role="tabpanel">
+            <h4 class="mb-4">Codzienna praca z systemem</h4>
+            
+            <div class="accordion" id="accordionSeller">
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#col1">
+                            <strong>1. Jak dodaæ nowe auto?</strong>
+                        </button>
+                    </h2>
+                    <div id="col1" class="accordion-collapse collapse show" data-bs-parent="#accordionSeller">
+                        <div class="accordion-body">
+                            <ol>
+                                <li>Zaloguj siê do Panelu Admina.</li>
+                                <li>Kliknij <strong>"Pojazdy"</strong> -> "Dodaj pojazd".</li>
+                                <li><strong>Wype³nij dane:</strong> Pamiêtaj, ¿e Marka i Model ³aduj¹ siê dynamicznie.</li>
+                                <li><strong>Opis:</strong> U¿yj edytora tekstu, aby pogrubiæ wa¿ne cechy.</li>
+                                <li><strong>Wyposa¿enie:</strong> Zaznacz opcje na liœcie (s¹ podzielone na kategorie).</li>
+                                <li><strong>Zdjêcia:</strong> G³ówne zdjêcie wgraj na górze. Pozosta³e dodaj w sekcji "Galeria" na samym dole (mo¿esz dodaæ 5 na raz).</li>
+                                <li>Kliknij "Zapisz".</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#col2">
+                            <strong>2. Generowanie Umowy i Oferty PDF</strong>
+                        </button>
+                    </h2>
+                    <div id="col2" class="accordion-collapse collapse" data-bs-parent="#accordionSeller">
+                        <div class="accordion-body">
+                            WejdŸ na listê pojazdów w Panelu Admina. W kolumnie "Szybkie akcje" po prawej stronie masz dwa przyciski:
+                            <ul>
+                                <li><span class="badge bg-secondary">PDF</span> - Generuje gotow¹ ofertê handlow¹ do druku dla klienta.</li>
+                                <li><span class="badge bg-primary">Podgl¹d</span> - Otwiera stronê auta, gdzie na dole znajdziesz przycisk "Generuj Umowê Kupna-Sprzeda¿y".</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="manager" role="tabpanel">
+            <h4 class="mb-4">Konfiguracja Systemu</h4>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary">S³owniki Wyposa¿enia</h5>
+                            <p class="card-text small">Aby dodaæ nowe opcje do listy wyposa¿enia:</p>
+                            <ul>
+                                <li>Najpierw sprawdŸ <strong>Kategorie Wyposa¿enia</strong> (np. Audio, Bezpieczeñstwo).</li>
+                                <li>Potem wejdŸ w <strong>Wyposa¿enie (S³ownik)</strong> i dodaj now¹ opcjê, przypisuj¹c j¹ do kategorii.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary">Statusy Aut</h5>
+                            <p class="card-text small">Zarz¹dzanie dostêpnoœci¹:</p>
+                            <ul>
+                                <li><span class="text-success fw-bold">Na placu</span> - Auto widoczne w wyszukiwarce.</li>
+                                <li><span class="text-warning fw-bold">Zarezerwowany</span> - Auto widoczne, ale z oznaczeniem "Rezerwacja".</li>
+                                <li><span class="text-danger fw-bold">Sprzedany</span> - Auto znika z g³ównej listy (chyba ¿e klient ma bezpoœredni link).</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if request.user.is_superuser %}
+        <div class="tab-pane fade" id="dev" role="tabpanel">
+            <div class="alert alert-danger">
+                <i class="fas fa-user-secret me-2"></i> Ta sekcja jest widoczna tylko dla Super Admina.
+            </div>
+
+            <h5 class="fw-bold mt-4">1. Komendy Serwerowe (SSH)</h5>
+            <div class="bg-dark text-light p-3 rounded mb-3 font-monospace small">
+                # Aktywacja œrodowiska<br>
+                source /home/drupeopl/virtualenv/komis_app/3.13/bin/activate<br>
+                cd /home/drupeopl/komis_app<br><br>
+                # Aktualizacja po zmianach w kodzie<br>
+                git pull origin main<br>
+                python manage.py collectstatic<br>
+                python manage.py migrate<br>
+                # Restart (LiteSpeed robi to automatycznie po dotkniêciu pliku, lub kill process)
+            </div>
+
+            <h5 class="fw-bold mt-4">2. Struktura Projektu</h5>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><strong>core/settings.py</strong> - G³ówna konfiguracja (Baza, CKEditor, Email).</li>
+                <li class="list-group-item"><strong>inventory/models.py</strong> - Struktura bazy (Pojazdy, Wyposa¿enie). Pamiêtaj o <code>makemigrations</code> po zmianach!</li>
+                <li class="list-group-item"><strong>inventory/admin.py</strong> - Konfiguracja Panelu Admina (CMS).</li>
+                <li class="list-group-item"><strong>inventory/templates/</strong> - Pliki HTML (Frontend).</li>
+            </ul>
+
+            <h5 class="fw-bold mt-4">3. Checklista Deploymentu</h5>
+            <ul>
+                <li>Ustawiæ <code>DEBUG = False</code> w settings.py.</li>
+                <li>Ustawiæ <code>ALLOWED_HOSTS</code> tylko na domenê.</li>
+                <li>Skonfigurowaæ zmienne œrodowiskowe dla hase³ (nie trzymaæ w kodzie).</li>
+                <li>Zrobiæ backup bazy danych (SQLite/PostgreSQL).</li>
+            </ul>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

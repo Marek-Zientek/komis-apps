@@ -1,0 +1,83 @@
+@import '../abstracts/variables';
+
+.site-footer {
+    background-color: $text-dark; // Ciemny, prawie czarny
+    color: #b0b0b0; // Jasnoszary tekst (nie biały, żeby nie męczył oczu)
+    padding-top: 60px;
+    margin-top: 60px;
+    font-size: 14px;
+
+    // Nagłówki kolumn
+    h5 {
+        color: white;
+        font-weight: 900;
+        margin-bottom: 25px;
+        font-size: 18px;
+        position: relative;
+        display: inline-block;
+
+        // Mała niebieska kreska pod nagłówkiem
+        &::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -8px;
+            width: 30px;
+            height: 2px;
+            background-color: $primary-blue;
+        }
+    }
+
+    // Linki w stopce
+    ul {
+        list-style: none;
+        padding: 0;
+        
+        li {
+            margin-bottom: 12px;
+            
+            a {
+                color: #b0b0b0;
+                text-decoration: none;
+                transition: 0.2s;
+                
+                &:hover {
+                    color: white;
+                    padding-left: 5px; // Efekt przesunięcia przy najechaniu
+                }
+            }
+        }
+    }
+
+    // Dolny pasek (Copyright)
+    .footer-bottom {
+        background-color: darken($text-dark, 5%); // Jeszcze ciemniejszy
+        padding: 20px 0;
+        margin-top: 50px;
+        border-top: 1px solid rgba(255,255,255,0.05);
+        
+        p { margin: 0; }
+    }
+
+    // Ikony social media
+    .social-icons {
+        a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 50%;
+            margin-right: 10px;
+            text-decoration: none;
+            transition: 0.3s;
+
+            &:hover {
+                background: $primary-blue;
+                transform: translateY(-3px);
+            }
+        }
+    }
+}

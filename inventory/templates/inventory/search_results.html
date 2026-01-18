@@ -1,0 +1,366 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Wyniki wyszukiwania - Drupeo Komis{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+
+    <div class="row">
+        
+        <div class="col-lg-3 mb-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold py-3">
+                    <i class="fas fa-filter me-2 text-primary"></i> Filtry
+                    <a href="{% url 'search' %}" class="float-end small text-decoration-none">Wyczyść</a>
+                </div>
+                
+                <div class="card-body p-0">
+                    <form method="get" action="{% url 'search' %}">
+                        
+                        <div class="accordion accordion-flush" id="filtersAccordion">
+                            
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMake">
+                                        Marka i Model
+                                    </button>
+                                </h2>
+                                <div id="collapseMake" class="accordion-collapse collapse show" data-bs-parent="#filtersAccordion">
+                                    <div class="accordion-body">
+                                        <label class="small text-muted mb-1">Marka</label>
+                                        <select name="make" class="form-select mb-3"
+                                                hx-get="{% url 'ajax_load_models' %}" 
+                                                hx-trigger="change" 
+                                                hx-target="#sidebar_model_id">
+                                            <option value="">Wszystkie</option>
+                                            {% for make in makes %}
+                                            <option value="{{ make.id }}" {% if request.GET.make == make.id|stringformat:"s" %}selected{% endif %}>
+                                                {{ make.name }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+
+                                        <label class="small text-muted mb-1">Model</label>
+                                        <select name="model" id="sidebar_model_id" class="form-select">
+                                            <option value="">Wszystkie</option>
+                                            {% for model in models %}
+                                                <option value="{{ model.id }}" {% if request.GET.model == model.id|stringformat:"s" %}selected{% endif %}>
+                                                    {{ model.name }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFuel">
+                                        Rodzaj paliwa
+                                    </button>
+                                </h2>
+                                <div id="collapseFuel" class="accordion-collapse collapse" data-bs-parent="#filtersAccordion">
+                                    <div class="accordion-body">
+                                        {% for fuel in fuel_types %}
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="fuel_type" value="{{ fuel.id }}" id="fuel_{{ fuel.id }}" 
+                                                {% if request.GET.fuel_type == fuel.id|stringformat:"s" %}checked{% endif %}>
+                                            <label class="form-check-label small" for="fuel_{{ fuel.id }}">
+                                                {{ fuel.name }}
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                        <div class="form-check mt-2 pt-2 border-top">
+                                            <input class="form-check-input" type="radio" name="fuel_type" value="" id="fuel_all" {% if not request.GET.fuel_type %}checked{% endif %}>
+                                            <label class="form-check-label small text-muted" for="fuel_all">Wszystkie</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTrans">
+                                        Skrzynia biegów
+                                    </button>
+                                </h2>
+                                <div id="collapseTrans" class="accordion-collapse collapse" data-bs-parent="#filtersAccordion">
+                                    <div class="accordion-body">
+                                        <select name="gearbox" class="form-select form-select-sm">
+                                            <option value="">Wszystkie</option>
+                                            {% for box in gearbox_types %}
+                                            <option value="{{ box.id }}" {% if request.GET.gearbox == box.id|stringformat:"s" %}selected{% endif %}>
+                                                {{ box.name }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBody">
+                                        Typ nadwozia
+                                    </button>
+                                </h2>
+                                <div id="collapseBody" class="accordion-collapse collapse" data-bs-parent="#filtersAccordion">
+                                    <div class="accordion-body">
+                                        <select name="body_type" class="form-select form-select-sm">
+                                            <option value="">Wszystkie</option>
+                                            {% for body in body_types %}
+                                            <option value="{{ body.id }}" {% if request.GET.body_type == body.id|stringformat:"s" %}selected{% endif %}>
+                                                {{ body.name }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePrice">
+                                        Cena (PLN)
+                                    </button>
+                                </h2>
+                                <div id="collapsePrice" class="accordion-collapse collapse" data-bs-parent="#filtersAccordion">
+                                    <div class="accordion-body">
+                                        <div class="row g-2">
+                                            <div class="col-6">
+                                                <input type="number" name="price_min" class="form-control form-control-sm" placeholder="Od" value="{{ request.GET.price_min }}">
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="number" name="price_max" class="form-control form-control-sm" placeholder="Do" value="{{ request.GET.price_max }}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMileage">
+                                        Przebieg (km)
+                                    </button>
+                                </h2>
+                                <div id="collapseMileage" class="accordion-collapse collapse" data-bs-parent="#filtersAccordion">
+                                    <div class="accordion-body">
+                                        <div class="row g-2">
+                                            <div class="col-6">
+                                                <input type="number" name="mileage_min" class="form-control form-control-sm" placeholder="Od" value="{{ request.GET.mileage_min }}">
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="number" name="mileage_max" class="form-control form-control-sm" placeholder="Do" value="{{ request.GET.mileage_max }}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseYear">
+                                        Rok produkcji
+                                    </button>
+                                </h2>
+                                <div id="collapseYear" class="accordion-collapse collapse" data-bs-parent="#filtersAccordion">
+                                    <div class="accordion-body">
+                                        <div class="row g-2">
+                                            <div class="col-6">
+                                                <input type="number" name="year_min" class="form-control form-control-sm" placeholder="Od" value="{{ request.GET.year_min }}">
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="number" name="year_max" class="form-control form-control-sm" placeholder="Do" value="{{ request.GET.year_max }}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                        
+                        <div class="p-3">
+                            <button type="submit" class="btn-otomoto-primary w-100">
+                                Filtruj wyniki
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            
+            {% if seo_brand %}
+            <div class="bg-white p-4 rounded shadow-sm mb-4 border-start border-5 border-primary">
+                <div class="d-flex align-items-center">
+                    
+                    {% if seo_brand.logo %}
+                        <img src="{{ seo_brand.logo.url }}" alt="{{ seo_brand.name }}" class="me-4 d-none d-md-block" style="max-height: 60px; width: auto;">
+                    {% endif %}
+
+                    <div>
+                        <h1 class="fw-bold display-6 mb-2">Używane {{ seo_brand.name }}</h1>
+                        
+                        {% if seo_brand.description %}
+                            <div class="text-muted">
+                                {{ seo_brand.description|linebreaks }}
+                            </div>
+                        {% else %}
+                            <p class="text-muted mb-0">
+                                Przeglądasz najlepsze oferty marki <strong>{{ seo_brand.name }}</strong> w naszym komisie.
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between align-items-center mb-3 bg-white p-3 rounded shadow-sm">
+                <h4 class="fw-bold mb-0">Znaleziono: {{ count }} ofert</h4>
+                
+                <div class="btn-group">
+                    <button class="btn btn-outline-secondary active" id="btn-grid" onclick="setView('grid')">
+                        <i class="fas fa-th-large"></i>
+                    </button>
+                    <button class="btn btn-outline-secondary" id="btn-list" onclick="setView('list')">
+                        <i class="fas fa-list"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="row g-4" id="vehicles-container">
+                {% for vehicle in vehicles %}
+                
+                <div class="col-md-6 col-lg-6 vehicle-col"> 
+                    <div class="card border-0 shadow-sm h-100 vehicle-card overflow-hidden">
+                        
+                        <div class="row g-0 h-100 vehicle-inner-row">
+                            
+                            <div class="col-12 position-relative vehicle-img-wrapper">
+                                <a href="{% url 'vehicle_detail' vehicle.slug %}" class="d-block h-100">
+                                    {% if vehicle.main_image %}
+                                        <img src="{{ vehicle.main_image.url }}" class="w-100 h-100" style="object-fit: cover; min-height: 220px;" alt="{{ vehicle.title }}">
+                                    {% else %}
+                                        <div class="w-100 h-100 bg-light d-flex align-items-center justify-content-center text-muted" style="min-height: 200px;">Brak zdjęcia</div>
+                                    {% endif %}
+                                    
+                                    {% if vehicle.status == 'RESERVED' %}
+                                        <span class="position-absolute top-0 start-0 m-2 badge bg-warning text-dark">Zarezerwowany</span>
+                                    {% elif vehicle.status == 'SOLD' %}
+                                        <span class="position-absolute top-0 start-0 m-2 badge bg-secondary">Sprzedany</span>
+                                    {% endif %}
+                                </a>
+                            </div>
+
+                            <div class="col-12 vehicle-body-wrapper">
+                                <div class="card-body h-100 d-flex flex-column justify-content-between">
+                                    
+                                    <div>
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h5 class="card-title fw-bold mb-0">
+                                                <a href="{% url 'vehicle_detail' vehicle.slug %}" class="text-dark text-decoration-none">
+                                                    {{ vehicle.make.name }} {{ vehicle.model.name }}
+                                                </a>
+                                            </h5>
+                                            <h4 class="text-danger fw-black mb-0 fs-5 text-end ms-2">{{ vehicle.price }} PLN</h4>
+                                        </div>
+                                        
+                                        <p class="text-muted small mb-3">
+                                            {{ vehicle.year }} &bull; {{ vehicle.mileage }} km &bull; {{ vehicle.fuel_type }}
+                                        </p>
+
+                                        <div class="d-none d-lg-block mb-3 small text-muted vehicle-details-extra" style="display: none;">
+                                            <span class="me-3"><i class="fas fa-cube"></i> {{ vehicle.capacity }} cm³</span>
+                                            <span class="me-3"><i class="fas fa-tachometer-alt"></i> {{ vehicle.power }} KM</span>
+                                            <span><i class="fas fa-cog"></i> {{ vehicle.gearbox }}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                                        
+                                        <div class="text-muted small d-flex align-items-center">
+                                            <i class="fas fa-map-marker-alt text-primary me-2"></i> 
+                                            <span class="fw-bold text-dark">{{ vehicle.branch.city|default:"Oleśnica" }}</span>
+                                        </div>
+
+                                        <a href="{% url 'vehicle_detail' vehicle.slug %}" class="btn-otomoto-outline btn-sm px-4 fw-bold text-nowrap">
+                                            Szczegóły <i class="fas fa-angle-right ms-2"></i>
+                                        </a>
+
+                                    </div>
+
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div> {% empty %}
+                <div class="col-12 text-center py-5">
+                    <h3>Brak wyników.</h3>
+                </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+    </div> </div> <script>
+    function setView(type) {
+        const container = document.getElementById('vehicles-container');
+        const items = container.getElementsByClassName('vehicle-col');
+        const btns = {
+            grid: document.getElementById('btn-grid'),
+            list: document.getElementById('btn-list')
+        };
+
+        localStorage.setItem('viewPreference', type);
+
+        if (type === 'list') {
+            btns.grid.classList.remove('active');
+            btns.list.classList.add('active');
+        } else {
+            btns.list.classList.remove('active');
+            btns.grid.classList.add('active');
+        }
+
+        for (let item of items) {
+            const innerRow = item.querySelector('.vehicle-inner-row');
+            const imgCol = item.querySelector('.vehicle-img-wrapper');
+            const bodyCol = item.querySelector('.vehicle-body-wrapper');
+            const extras = item.querySelector('.vehicle-details-extra');
+
+            if (type === 'list') {
+                // TRYB LISTY (Poziomy - bez zmian)
+                item.className = 'col-12 vehicle-col';
+                imgCol.className = 'col-md-4 position-relative vehicle-img-wrapper';
+                bodyCol.className = 'col-md-8 vehicle-body-wrapper';
+                if(extras) extras.style.display = 'block';
+            } else {
+                // TRYB GRID (Kafelki) - ZMIANA TUTAJ
+                // Było: col-md-6 col-xl-4 (3 w rzędzie)
+                // Jest: col-md-6 col-lg-6 (2 w rzędzie - szersze)
+                item.className = 'col-md-6 col-lg-6 vehicle-col';
+                
+                imgCol.className = 'col-12 position-relative vehicle-img-wrapper';
+                bodyCol.className = 'col-12 vehicle-body-wrapper';
+                if(extras) extras.style.display = 'none';
+            }
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const savedView = localStorage.getItem('viewPreference');
+        if (savedView === 'list') {
+            setView('list');
+        } else {
+            setView('grid');
+        }
+    });
+</script>
+
+{% endblock %}

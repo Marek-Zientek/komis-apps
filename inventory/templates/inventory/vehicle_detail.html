@@ -1,0 +1,415 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}{{ vehicle.make.name }} {{ vehicle.model.name }} ({{ vehicle.year }}) - Drupeo{% endblock %}
+
+{% block meta_description %}Sprawdź ofertę: {{ vehicle.make.name }} {{ vehicle.model.name }} z roku {{ vehicle.year }}. Cena: {{ vehicle.price }} PLN. Przebieg: {{ vehicle.mileage }} km. Lokalizacja: {{ vehicle.branch.city|default:"Oleśnica" }}.{% endblock %}
+
+{% block content %}
+
+<style>
+    /* Galeria */
+    .main-gallery-wrapper {
+        position: relative;
+        height: 450px; /* Stała wysokość */
+        background-color: #f8f9fa;
+        overflow: hidden;
+        border-radius: 8px;
+    }
+    .main-gallery-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover; /* Zdjęcie wypełnia ramkę, nie rozciąga się */
+        transition: transform 0.3s ease;
+    }
+    .thumb-img {
+        width: 100%;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 6px;
+        cursor: pointer;
+        opacity: 0.7;
+        transition: all 0.2s;
+        border: 2px solid transparent;
+    }
+    .thumb-img:hover, .thumb-img.active {
+        opacity: 1;
+        border-color: #0071ce;
+    }
+
+    /* Sticky Sidebar - To sprawia, że prawa kolumna "pływa" */
+    .sticky-sidebar {
+        position: -webkit-sticky;
+        position: sticky;
+        top: 20px; /* Odstęp od góry ekranu */
+        z-index: 10;
+    }
+
+    /* Sekcje */
+    .content-section {
+        background: white;
+        padding: 25px;
+        border-radius: 8px;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+        margin-bottom: 25px;
+    }
+
+    /* Tabela specyfikacji */
+    .spec-table td {
+        padding: 12px 0;
+        border-bottom: 1px solid #eee;
+    }
+    .spec-label { color: #6c757d; width: 40%; }
+    .spec-value { font-weight: 600; color: #212529; }
+</style>
+
+<div class="container py-4">
+    
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none text-muted">Strona główna</a></li>
+            <li class="breadcrumb-item text-muted">{{ vehicle.make.name }}</li>
+            <li class="breadcrumb-item active text-dark fw-bold" aria-current="page">{{ vehicle.model.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="d-block d-lg-none mb-3">
+        <h1 class="fw-bold h3">{{ vehicle.title }}</h1>
+        <div class="text-danger fw-bold h2">{{ vehicle.price }} PLN</div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            
+            <div class="mb-4">
+                <div class="main-gallery-wrapper mb-2 shadow-sm">
+                    {% if vehicle.main_image %}
+                        <img src="{{ vehicle.main_image.url }}" class="main-gallery-img" id="mainImage" alt="{{ vehicle.title }}">
+                    {% else %}
+                        <div class="d-flex align-items-center justify-content-center h-100 text-muted">Brak zdjęcia głównego</div>
+                    {% endif %}
+                    
+                    {% if vehicle.status == 'RESERVED' %}
+                        <span class="position-absolute top-0 start-0 m-3 badge bg-warning text-dark px-3 py-2">Zarezerwowany</span>
+                    {% elif vehicle.status == 'SOLD' %}
+                        <span class="position-absolute top-0 start-0 m-3 badge bg-secondary px-3 py-2">Sprzedany</span>
+                    {% endif %}
+                </div>
+
+                {% if images %}
+                <div class="row g-2">
+                    {% if vehicle.main_image %}
+                    <div class="col-3 col-md-2">
+                        <img src="{{ vehicle.main_image.url }}" class="thumb-img active" onclick="changeImage(this)">
+                    </div>
+                    {% endif %}
+
+                    {% for img in images %}
+                    <div class="col-3 col-md-2">
+                        <img src="{{ img.image.url }}" class="thumb-img" onclick="changeImage(this)">
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="content-section">
+                <h5 class="fw-bold mb-4">Najważniejsze parametry</h5>
+                <div class="row g-4 text-center">
+                    <div class="col-4 col-md-2">
+                        <div class="text-primary mb-2"><i class="fas fa-calendar-alt fa-2x"></i></div>
+                        <div class="small text-muted">Rok</div>
+                        <div class="fw-bold">{{ vehicle.year }}</div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="text-primary mb-2"><i class="fas fa-road fa-2x"></i></div>
+                        <div class="small text-muted">Przebieg</div>
+                        <div class="fw-bold">{{ vehicle.mileage }} km</div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="text-primary mb-2"><i class="fas fa-gas-pump fa-2x"></i></div>
+                        <div class="small text-muted">Paliwo</div>
+                        <div class="fw-bold">{{ vehicle.fuel_type }}</div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="text-primary mb-2"><i class="fas fa-cube fa-2x"></i></div>
+                        <div class="small text-muted">Pojemność</div>
+                        <div class="fw-bold">{{ vehicle.capacity }} cm³</div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="text-primary mb-2"><i class="fas fa-tachometer-alt fa-2x"></i></div>
+                        <div class="small text-muted">Moc</div>
+                        <div class="fw-bold">{{ vehicle.power }} KM</div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="text-primary mb-2"><i class="fas fa-code-branch fa-2x"></i></div>
+                        <div class="small text-muted">Skrzynia</div>
+                        <div class="fw-bold">{{ vehicle.gearbox }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <h5 class="fw-bold mb-3">Szczegóły techniczne</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="w-100 spec-table">
+                            <tr><td class="spec-label">Marka</td><td class="spec-value">{{ vehicle.make.name }}</td></tr>
+                            <tr><td class="spec-label">Model</td><td class="spec-value">{{ vehicle.model.name }}</td></tr>
+                            <tr><td class="spec-label">Generacja/Wersja</td><td class="spec-value">{{ vehicle.generation|default:"-" }}</td></tr>
+                            <tr><td class="spec-label">Rok produkcji</td><td class="spec-value">{{ vehicle.year }}</td></tr>
+                            <tr><td class="spec-label">Przebieg</td><td class="spec-value">{{ vehicle.mileage }} km</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="w-100 spec-table">
+                            <tr><td class="spec-label">Pojemność skokowa</td><td class="spec-value">{{ vehicle.capacity }} cm³</td></tr>
+                            <tr><td class="spec-label">Rodzaj paliwa</td><td class="spec-value">{{ vehicle.fuel_type }}</td></tr>
+                            <tr><td class="spec-label">Moc</td><td class="spec-value">{{ vehicle.power }} KM</td></tr>
+                            <tr><td class="spec-label">Skrzynia biegów</td><td class="spec-value">{{ vehicle.gearbox }}</td></tr>
+                            <tr><td class="spec-label">Typ nadwozia</td><td class="spec-value">{{ vehicle.body_type }}</td></tr>
+                            <tr><td class="spec-label">VIN</td><td class="spec-value text-muted small">{{ vehicle.vin|default:"-" }}</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            {% if vehicle.equipment.exists %}
+            <div class="content-section">
+                <h5 class="fw-bold mb-4">Wyposażenie pojazdu</h5>
+                
+                {% regroup vehicle.equipment.all by category as equipment_list %}
+
+                <div class="accordion accordion-flush" id="equipmentAccordion">
+                    
+                    {% for category in equipment_list %}
+                    <div class="accordion-item border-0 border-bottom">
+                        <h2 class="accordion-header" id="heading{{ forloop.counter }}">
+                            <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} fw-bold bg-white text-dark shadow-none ps-0" 
+                                    type="button" 
+                                    data-bs-toggle="collapse" 
+                                    data-bs-target="#collapse{{ forloop.counter }}" 
+                                    aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
+                                {{ category.grouper|default:"Pozostałe" }}
+                            </button>
+                        </h2>
+                        <div id="collapse{{ forloop.counter }}" 
+                             class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" 
+                             data-bs-parent="#equipmentAccordion">
+                            <div class="accordion-body ps-0">
+                                <div class="row g-2">
+                                    {% for item in category.list %}
+                                    <div class="col-md-6">
+                                        <div class="d-flex align-items-center text-muted small">
+                                            <i class="fas fa-check text-success me-2"></i>
+                                            {{ item.name }}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="content-section">
+                <h5 class="fw-bold mb-3">Opis pojazdu</h5>
+                <div class="ck-content" style="line-height: 1.8; color: #444; font-size: 1.05rem;">
+                    {{ vehicle.description|safe }}
+                </div>
+            </div>
+
+            {% if similar_vehicles %}
+<div class="container mt-5 pt-5 border-top">
+    <h3 class="fw-bold mb-4">Mogą Cię również zainteresować</h3>
+    
+    <div class="row g-4">
+        {% for car in similar_vehicles %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="position-relative overflow-hidden" style="height: 220px;">
+                    <a href="{{ car.get_absolute_url }}">
+                        {% if car.main_image %}
+                            <img src="{{ car.main_image.url }}" class="w-100 h-100 object-fit-cover" alt="{{ car.title }}">
+                        {% else %}
+                            <div class="w-100 h-100 bg-secondary d-flex align-items-center justify-content-center text-white">Brak Foto</div>
+                        {% endif %}
+                    </a>
+                    <span class="badge bg-dark position-absolute top-0 end-0 m-3">{{ car.year }}</span>
+                </div>
+                
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-truncate">
+                        <a href="{{ car.get_absolute_url }}" class="text-dark text-decoration-none">{{ car.make }} {{ car.model }}</a>
+                    </h5>
+                    <p class="text-muted small mb-3">{{ car.generation }} &bull; {{ car.fuel_type }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-primary fw-bold fs-5">{{ car.price|floatformat:0 }} PLN</span>
+                        <small class="text-muted">{{ car.mileage }} km</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="content-box contact-form-wrapper">
+    <h3 class="fw-bold mb-3">Zainteresowany? Napisz do nas!</h3>
+    <p class="text-muted mb-4">Wypełnij formularz, a nasz doradca oddzwoni do Ciebie najszybciej jak to możliwe.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="{{ form.first_name.id_for_label }}">Twoje Imię</label>
+                    {{ form.first_name }} {% if form.first_name.errors %}
+                        <div class="text-danger small">{{ form.first_name.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="{{ form.phone.id_for_label }}">Numer telefonu</label>
+                    {{ form.phone }} {% if form.phone.errors %}
+                        <div class="text-danger small">{{ form.phone.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="{{ form.message.id_for_label }}">Treść wiadomości</label>
+            {{ form.message }} </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-2">
+            Wyślij zapytanie
+        </button>
+    </form>
+</div>
+
+        </div>
+
+        <div class="col-lg-4">
+            <div class="sticky-sidebar">
+                
+                <div class="card border-0 shadow-lg mb-4 overflow-hidden">
+                    <div class="card-body p-4">
+                        
+                        <h1 class="h4 fw-bold mb-1">{{ vehicle.title }}</h1>
+                        <p class="text-muted small mb-3">{{ vehicle.year }} &bull; {{ vehicle.mileage }} km &bull; {{ vehicle.fuel_type }}</p>
+
+                        <div class="mb-4">
+                            <h2 class="text-danger fw-bold mb-0">{{ vehicle.price }} PLN</h2>
+                            {% if vehicle.invoice_type != 'Umowa K-S' %}
+                                <div class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 mt-2">
+                                    <i class="fas fa-check me-1"></i> Faktura VAT / VAT Marża
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button onclick="togglePhone()" id="phoneBtn" class="btn btn-outline-primary fw-bold py-2">
+                                <i class="fas fa-phone-alt me-2"></i> Pokaż numer
+                            </button>
+                            <button onclick="scrollToContact()" class="btn btn-primary fw-bold py-2">
+                                <i class="fas fa-envelope me-2"></i> Napisz wiadomość
+                            </button>
+                        </div>
+
+                        <hr class="my-4 opacity-10">
+
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0" style="width: 50px; height: 50px;">
+                                {% if vehicle.branch.logo %}
+                                    <img src="{{ vehicle.branch.logo.url }}" class="w-100 h-100 object-fit-contain">
+                                {% else %}
+                                    <div class="bg-light w-100 h-100 rounded-circle d-flex align-items-center justify-content-center text-primary">
+                                        <i class="fas fa-store fa-lg"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="small text-uppercase text-muted fw-bold" style="font-size: 0.7rem;">Sprzedający</div>
+                                <div class="fw-bold">{{ vehicle.branch.name|default:"DRUPEO KOMIS" }}</div>
+                                <div class="small text-muted"><i class="fas fa-map-marker-alt me-1"></i> {{ vehicle.branch.city|default:"Oleśnica" }}</div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="bg-light p-3 text-center border-top">
+                        <small class="text-muted"><i class="fas fa-shield-alt text-success me-1"></i> Zweryfikowany sprzedawca</small>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-file-contract me-2 text-primary"></i>Dokumenty</h6>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'generate_offer_pdf' vehicle.slug %}" target="_blank" class="btn btn-light btn-sm text-start">
+                                <i class="fas fa-file-pdf me-2 text-danger"></i> Pobierz ofertę (PDF)
+                            </a>
+                            <a href="{% url 'agreement_pdf' vehicle.slug %}" target="_blank" class="btn btn-light btn-sm text-start">
+                                <i class="fas fa-file-signature me-2 text-dark"></i> Wzór umowy kupna
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Prosta galeria bez zewnętrznych bibliotek
+    function changeImage(element) {
+        // 1. Zmień główne zdjęcie
+        const mainImg = document.getElementById('mainImage');
+        mainImg.style.opacity = 0.5; // Efekt przejścia
+        
+        setTimeout(() => {
+            mainImg.src = element.src;
+            mainImg.style.opacity = 1;
+        }, 150);
+
+        // 2. Obsługa klasy Active
+        document.querySelectorAll('.thumb-img').forEach(el => el.classList.remove('active'));
+        element.classList.add('active');
+    }
+
+    function scrollToContact() {
+        document.getElementById('contactFormSection').scrollIntoView({behavior: 'smooth'});
+    }
+
+    function togglePhone() {
+        var btn = document.getElementById('phoneBtn');
+        var phone = "{{ vehicle.branch.phone|default:'+48 519 022 421' }}";
+        
+        if (btn.innerText.includes("Pokaż numer")) {
+            btn.innerHTML = `<i class="fas fa-phone me-2"></i> ${phone}`;
+            btn.classList.remove('btn-outline-primary');
+            btn.classList.add('btn-primary');
+        }
+    }
+
+    // Automatyczne style dla formularza Django
+    document.addEventListener("DOMContentLoaded", function() {
+        var inputs = document.querySelectorAll('#contactFormSection input, #contactFormSection textarea');
+        inputs.forEach(function(input) {
+            input.classList.add('form-control');
+            input.classList.add('bg-white'); // Żeby były białe na szarym tle
+        });
+    });
+</script>
+
+{% endblock %}

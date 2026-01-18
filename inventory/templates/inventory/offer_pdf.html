@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 12pt;
+            color: #333;
+        }
+        /* Nagłówek jako tabela */
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid #000;
+            margin-bottom: 20px;
+        }
+        .header-title {
+            font-size: 24pt;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .header-info {
+            text-align: right;
+            font-size: 10pt;
+            color: #666;
+        }
+
+        /* Główne zdjęcie i cena */
+        .main-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .vehicle-title {
+            font-size: 18pt;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .price-tag {
+            font-size: 22pt;
+            font-weight: bold;
+            color: #d9534f; /* Czerwony kolor */
+            margin-top: 10px;
+        }
+        .main-image {
+            width: 500px; /* Stała szerokość dla xhtml2pdf */
+            height: 350px;
+            border: 1px solid #ddd;
+        }
+
+        /* Tabela danych */
+        .details-table {
+            width: 100%;
+            border: 1px solid #ddd;
+        }
+        .details-table td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        .label {
+            font-weight: bold;
+            background-color: #f9f9f9;
+            width: 40%;
+        }
+
+        /* Stopka */
+        .footer {
+            position: fixed;
+            bottom: 0px;
+            left: 0px;
+            right: 0px;
+            text-align: center;
+            font-size: 9pt;
+            color: #999;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <table class="header-table">
+        <tr>
+            <td class="header-title">Drupeo Komis</td>
+            <td class="header-info">
+                Data: {% now "d.m.Y" %}<br>
+                www.drupeo.pl
+            </td>
+        </tr>
+    </table>
+
+    <div class="main-section">
+        <div class="vehicle-title">{{ vehicle.title }}</div>
+
+        {% if image_path %}
+            <img src="{{ image_path }}" class="main-image">
+        {% else %}
+            <div style="padding: 50px; background: #eee;">Brak zdjęcia</div>
+        {% endif %}
+
+        <div class="price-tag">{{ vehicle.price }} PLN</div>
+    </div>
+
+    <h3>Szczegóły pojazdu:</h3>
+    <table class="details-table">
+        <tr>
+            <td class="label">Marka:</td>
+            <td>{{ vehicle.make.name }}</td>
+        </tr>
+        <tr>
+            <td class="label">Model:</td>
+            <td>{{ vehicle.model.name }}</td>
+        </tr>
+        <tr>
+            <td class="label">Rok produkcji:</td>
+            <td>{{ vehicle.year }}</td>
+        </tr>
+        <tr>
+            <td class="label">Przebieg:</td>
+            <td>{{ vehicle.mileage }} km</td>
+        </tr>
+        <tr>
+            <td class="label">Pojemność:</td>
+            <td>{{ vehicle.capacity }} cm³</td>
+        </tr>
+        <tr>
+            <td class="label">Paliwo:</td>
+            <td>{{ vehicle.fuel_type }}</td>
+        </tr>
+        <tr>
+            <td class="label">Opis:</td>
+            <td>{{ vehicle.description|truncatewords:40 }}</td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        Oferta wygenerowana automatycznie z systemu Drupeo.pl. Niniejsza oferta nie stanowi oferty handlowej w rozumieniu Kodeksu Cywilnego.
+    </div>
+</body>
+</html>

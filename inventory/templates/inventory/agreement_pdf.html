@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Umowa Kupna-Sprzedaży</title>
+    <style>
+        @page { size: A4; margin: 2cm; }
+        body { font-family: 'Times New Roman', serif; font-size: 12px; line-height: 1.5; text-align: justify; }
+        h1 { text-align: center; font-size: 18px; text-transform: uppercase; margin-bottom: 5px; }
+        h2 { text-align: center; font-size: 14px; margin-top: 0; margin-bottom: 30px; font-weight: normal; }
+        .section-title { font-weight: bold; margin-top: 20px; margin-bottom: 10px; text-align: center; }
+        .row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+        .label { font-weight: bold; }
+        .value { border-bottom: 1px dotted #000; padding: 0 5px; }
+        .signatures { margin-top: 50px; display: flex; justify-content: space-between; }
+        .sig-box { width: 40%; text-align: center; border-top: 1px solid #000; padding-top: 5px; }
+        p { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <h1>Umowa Kupna-Sprzedaży Pojazdu</h1>
+    <h2>zawarta w dniu {% now "d.m.Y" %} w miejscowości {{ vehicle.branch.name }}</h2>
+
+    <div class="section-title">§ 1. Strony Umowy</div>
+    
+    <p><strong>Sprzedający:</strong><br>
+    {{ vehicle.branch.name }}<br>
+    Adres: {{ vehicle.branch.address }}<br>
+    Reprezentowany przez: {{ user.first_name }} {{ user.last_name }}
+    </p>
+
+    <p><strong>Kupujący:</strong><br>
+    Imię i Nazwisko / Firma: <strong>{{ vehicle.buyer.name }}</strong><br>
+    Telefon: {{ vehicle.buyer.phone }}<br>
+    Email: {{ vehicle.buyer.email|default:"-" }}<br>
+    *(Dane adresowe i PESEL/NIP uzupełnić ręcznie, jeśli brak w systemie)*
+    </p>
+
+    <div class="section-title">§ 2. Przedmiot Umowy</div>
+    <p>Przedmiotem umowy jest sprzedaż używanego pojazdu mechanicznego:</p>
+    <ul>
+        <li>Marka/Model: <strong>{{ vehicle.make }} {{ vehicle.model }}</strong></li>
+        <li>Rok produkcji: {{ vehicle.year }}</li>
+        <li>Nr VIN: <strong>{{ vehicle.vin }}</strong></li>
+        <li>Przebieg: {{ vehicle.mileage }} km</li>
+        <li>Nr rejestracyjny: .......................................</li>
+    </ul>
+
+    <div class="section-title">§ 3. Cena i Warunki Płatności</div>
+    <p>1. Strony ustalają wartość przedmiotu umowy na kwotę: <strong>{{ vehicle.price }} PLN</strong> (słownie: ............................................................................ złotych).</p>
+    <p>2. Sprzedający kwituje odbiór gotówki / potwierdza wpływ przelewu na konto (niepotrzebne skreślić).</p>
+
+    <div class="section-title">§ 4. Oświadczenia</div>
+    <p>1. Sprzedający oświadcza, że pojazd jest jego własnością, jest wolny od wad prawnych oraz praw osób trzecich, nie jest przedmiotem żadnego postępowania ani zabezpieczenia.</p>
+    <p>2. Kupujący oświadcza, że zapoznał się ze stanem technicznym pojazdu, sprawdził oznaczenia numerowe i nie wnosi do nich żadnych zastrzeżeń.</p>
+    <p>3. Strony ustaliły, że wszelkiego rodzaju koszty transakcji wynikające z realizacji ustaleń niniejszej umowy oraz koszty opłaty skarbowej ponosi Kupujący.</p>
+
+    <div class="section-title">§ 5. Postanowienia Końcowe</div>
+    <p>1. W sprawach nieuregulowanych niniejszą umową zastosowanie mają przepisy Kodeksu Cywilnego.</p>
+    <p>2. Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.</p>
+
+    <br><br><br><br>
+
+    <table style="width: 100%; margin-top: 50px;">
+        <tr>
+            <td style="width: 45%; text-align: center; border-top: 1px dashed #000; padding-top: 10px;">
+                Sprzedający
+            </td>
+            <td style="width: 10%;"></td>
+            <td style="width: 45%; text-align: center; border-top: 1px dashed #000; padding-top: 10px;">
+                Kupujący
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

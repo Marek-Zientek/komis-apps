@@ -1,0 +1,43 @@
+@import '../abstracts/variables';
+
+.btn-otomoto-primary {
+    background-color: $primary-blue;
+    color: white !important; /* Wymuszamy kolor tekstu */
+    font-weight: 700;
+    padding: 12px;
+    border-radius: 4px;
+    border: none;
+    width: 100%;
+    transition: 0.2s;
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        background-color: $primary-blue-hover;
+        color: white !important;
+        text-decoration: none;
+    }
+}
+
+.btn-otomoto-outline {
+    background-color: white;
+    color: $text-dark;
+    border: 1px solid #ccc;
+    font-weight: 700;
+    padding: 12px;
+    border-radius: 4px;
+    width: 100%;
+    transition: 0.2s;
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        border-color: $text-dark;
+        background-color: #f9f9f9;
+        color: $text-dark;
+    }
+}

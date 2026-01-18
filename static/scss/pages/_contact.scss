@@ -1,0 +1,142 @@
+@import '../abstracts/variables';
+
+.contact-page-header {
+    background-color: white;
+    padding: 60px 0;
+    margin-bottom: 40px;
+    text-align: center;
+    box-shadow: $shadow-light;
+
+    h1 {
+        font-weight: 900;
+        color: $text-dark;
+        margin-bottom: 10px;
+    }
+    p {
+        font-size: 18px;
+        color: $text-gray;
+    }
+}
+
+.branch-card {
+    background: white;
+    border: none;
+    border-radius: $border-radius-main;
+    overflow: hidden;
+    box-shadow: $shadow-light;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    height: 100%;
+
+    &:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+    }
+
+    // Sekcja zdjęcia placu
+    .branch-img-wrapper {
+        height: 220px;
+        position: relative;
+        background-color: #eee;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        // Logo w kółeczku
+        .branch-logo-circle {
+            position: absolute;
+            bottom: -30px;
+            left: 20px;
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            padding: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            img {
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;
+            }
+        }
+    }
+
+    .card-body {
+        padding: 40px 25px 25px 25px; // Więcej paddingu u góry na logo
+
+        h3 {
+            font-weight: 800;
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .branch-city {
+            color: $primary-blue;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 14px;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            
+            i {
+                color: $text-gray;
+                margin-top: 4px;
+                margin-right: 15px;
+                width: 20px;
+                text-align: center;
+            }
+
+            h6 {
+                font-weight: 700;
+                font-size: 14px;
+                margin-bottom: 2px;
+            }
+            
+            span, a {
+                font-size: 15px;
+                color: $text-dark;
+                text-decoration: none;
+            }
+            
+            a:hover {
+                color: $primary-blue;
+            }
+        }
+    }
+
+    .card-footer {
+        background: white;
+        border-top: 1px solid #f0f0f0;
+        padding: 20px;
+        
+        .btn-map {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid $primary-blue;
+            color: $primary-blue;
+            border-radius: 4px;
+            font-weight: 700;
+            text-align: center;
+            display: block;
+            text-decoration: none;
+            transition: 0.2s;
+
+            &:hover {
+                background-color: $primary-blue;
+                color: white;
+            }
+        }
+    }
+}

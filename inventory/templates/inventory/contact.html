@@ -1,0 +1,175 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Kontakt - Drupeo Komis{% endblock %}
+
+{% block content %}
+
+<style>
+    #map {
+        height: 500px; /* Wysokość mapy */
+        width: 100%;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    /* Styl dymku informacyjnego */
+    .gm-style-iw-c { padding: 0 !important; }
+    .map-info-window { padding: 15px; min-width: 200px; }
+    .map-info-title { font-weight: bold; font-size: 16px; margin-bottom: 5px; color: #0071ce; }
+</style>
+
+<div class="container py-5">
+    
+    <div class="text-center mb-5">
+        <h1 class="fw-bold display-5">Znajdź nas na mapie</h1>
+        <p class="text-muted lead">Zapraszamy na jazdę próbną do naszych oddziałów.</p>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-12">
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <div class="row g-5">
+        <div class="col-lg-5">
+            <h4 class="fw-bold mb-4">Nasze lokalizacje</h4>
+            {% for branch in branches %}
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body d-flex align-items-center">
+                    <div class="flex-shrink-0" style="width: 60px; height: 60px;">
+                        {% if branch.logo %}
+                            <img src="{{ branch.logo.url }}" class="w-100 h-100 object-fit-contain">
+                        {% else %}
+                            <div class="bg-light w-100 h-100 rounded-circle d-flex align-items-center justify-content-center text-primary">
+                                <i class="fas fa-map-pin fa-2x"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="ms-3">
+                        <h6 class="fw-bold mb-0">{{ branch.name }}</h6>
+                        <div class="text-muted small">{{ branch.address }}, {{ branch.city }}</div>
+                        <div class="text-primary small fw-bold mt-1"><i class="fas fa-phone-alt me-1"></i> {{ branch.phone }}</div>
+                    </div>
+                    <div class="ms-auto">
+                        <button onclick="panToLocation({{ branch.latitude }}, {{ branch.longitude }})" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-crosshairs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="col-lg-7">
+            <div class="bg-light p-5 rounded-3 h-100">
+                <h4 class="fw-bold mb-4">Napisz do nas</h4>
+                <form>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control" placeholder="Imię i Nazwisko">
+                        </div>
+                        <div class="col-md-6">
+                            <input type="email" class="form-control" placeholder="Adres Email">
+                        </div>
+                        <div class="col-12">
+                            <textarea class="form-control" rows="5" placeholder="Twoja wiadomość..."></textarea>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary px-5 py-2 fw-bold">Wyślij wiadomość</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let map;
+    
+    // 1. Przygotowanie danych z Django do JS (bezpiecznie)
+    const locations = [
+        {% for branch in branches %}
+        {% if branch.latitude and branch.longitude %}
+        {
+            title: "{{ branch.name }}",
+            lat: {{ branch.latitude }},
+            lng: {{ branch.longitude }},
+            address: "{{ branch.address }}, {{ branch.city }}",
+            phone: "{{ branch.phone }}",
+            {% if branch.logo %}icon: "{{ branch.logo.url }}"{% else %}icon: null{% endif %}
+        },
+        {% endif %}
+        {% endfor %}
+    ];
+
+    function initMap() {
+        // Środek mapy (domyślnie Polska lub pierwszy oddział)
+        const centerPoint = locations.length > 0 ? { lat: locations[0].lat, lng: locations[0].lng } : { lat: 51.9194, lng: 19.1451 };
+
+        map = new google.maps.Map(document.getElementById("map"), {
+            zoom: locations.length > 0 ? 13 : 6,
+            center: centerPoint,
+            styles: [ /* Opcjonalnie: Styl mapy (np. szary/biznesowy) */
+                { "featureType": "poi", "stylers": [{ "visibility": "off" }] } 
+            ]
+        });
+
+        // Pętla dodająca pinezki
+        locations.forEach(loc => {
+            
+            // Konfiguracja ikony (jeśli jest logo, to je użyjemy, ale przeskalowane)
+            let markerIcon = null;
+            if (loc.icon) {
+                markerIcon = {
+                    url: loc.icon,
+                    scaledSize: new google.maps.Size(50, 50), // Rozmiar logo na mapie
+                    origin: new google.maps.Point(0, 0),
+                    anchor: new google.maps.Point(25, 50) // Punkt zakotwiczenia (środek dół)
+                };
+            }
+
+            const marker = new google.maps.Marker({
+                position: { lat: loc.lat, lng: loc.lng },
+                map: map,
+                title: loc.title,
+                icon: markerIcon, // Użyj naszego logo lub domyślnej pinezki
+                animation: google.maps.Animation.DROP
+            });
+
+            // Treść dymku po kliknięciu
+            const contentString = `
+                <div class="map-info-window">
+                    <div class="map-info-title">${loc.title}</div>
+                    <div>${loc.address}</div>
+                    <div style="margin-top: 5px; color: #555;">Tel: <strong>${loc.phone}</strong></div>
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}" target="_blank" style="display:block; margin-top:10px; color:#0071ce; text-decoration:none;">
+                        <i class="fas fa-location-arrow"></i> Nawiguj
+                    </a>
+                </div>
+            `;
+
+            const infoWindow = new google.maps.InfoWindow({
+                content: contentString
+            });
+
+            // Zdarzenia
+            marker.addListener("click", () => {
+                infoWindow.open(map, marker);
+            });
+        });
+    }
+
+    // Funkcja do centrowania mapy po kliknięciu w listę obok
+    function panToLocation(lat, lng) {
+        map.panTo({ lat: lat, lng: lng });
+        map.setZoom(15);
+    }
+</script>
+
+<script async defer
+    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBhjEU5tkFcnOBJjwLTQIIb0-7YnQffKVE&callback=initMap">
+</script>
+
+{% endblock %}

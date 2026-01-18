@@ -1,0 +1,192 @@
+@import '../abstracts/variables';
+
+/* TŁO STRONY */
+body {
+    background-color: $bg-gray;
+}
+
+/* GALERIA ZDJĘĆ */
+.gallery-container {
+    background: white;
+    padding: 16px;
+    border-radius: $border-radius-main;
+    box-shadow: $shadow-light;
+    margin-bottom: 20px;
+
+    .main-gallery-img {
+        width: 100%;
+        height: auto;
+        min-height: 300px;
+        max-height: 500px;
+        object-fit: cover;
+        border-radius: 4px;
+        margin-bottom: 10px;
+    }
+
+    .thumb-img {
+        width: 100%;
+        height: 70px;
+        object-fit: cover;
+        border-radius: 4px;
+        cursor: pointer;
+        opacity: 0.7;
+        transition: all 0.2s;
+        border: 2px solid transparent;
+
+        &:hover, &.active {
+            opacity: 1;
+            border-color: $primary-blue;
+        }
+    }
+}
+
+/* SEKCJE TREŚCI (Opis, Parametry) */
+.content-box {
+    background: white;
+    margin-top: 16px;
+    padding: 24px;
+    border-radius: $border-radius-main;
+    box-shadow: $shadow-light;
+}
+
+// ... (poprzedni kod zostaje) ...
+
+/* --- NAPRAWA FORMULARZA (Ramki i tło) --- */
+.content-box form {
+    margin-top: 20px;
+
+    label {
+        font-weight: 700;
+        font-size: 14px;
+        color: $text-dark;
+        margin-bottom: 5px;
+        display: block;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    textarea {
+        width: 100%;
+        padding: 12px 15px;
+        border: 1px solid #ced4da; /* Szara ramka */
+        background-color: #f8f9fa; /* Jasne tło */
+        border-radius: 4px;
+        font-family: inherit;
+        color: #1f1f1f;
+        margin-bottom: 15px;
+
+        &:focus {
+            background-color: #fff;
+            border-color: $primary-blue;
+            outline: none;
+        }
+    }
+
+    textarea {
+        min-height: 120px;
+    }
+
+    button[type="submit"] {
+        @extend .btn-otomoto-primary;
+        width: 100%;
+        margin-top: 10px;
+    }
+}
+
+/* IKONY PARAMETRÓW */
+.highlight-item {
+    text-align: center;
+    color: $text-dark;
+    margin-bottom: 15px;
+
+    .highlight-icon {
+        font-size: 24px;
+        color: $text-dark;
+        margin-bottom: 8px;
+        display: block;
+    }
+    .highlight-label {
+        font-size: 12px;
+        color: $text-gray;
+        text-transform: uppercase;
+        display: block;
+    }
+    .highlight-value {
+        font-weight: 700;
+        font-size: 14px;
+        display: block;
+    }
+}
+
+/* PRAWA KOLUMNA (Cena i Dealer) */
+.offer-sidebar {
+    background: white;
+    padding: 24px;
+    border-radius: $border-radius-main;
+    box-shadow: $shadow-light;
+    position: sticky;
+    top: 20px;
+    z-index: 10;
+    margin-bottom: 20px;
+
+    h1 {
+        font-size: 24px;
+        font-weight: 900;
+        margin-bottom: 5px;
+    }
+
+    .price-main {
+        font-size: 32px;
+        font-weight: 900;
+        color: $price-red;
+        margin-top: 10px;
+    }
+    
+    .price-sub {
+        font-size: 14px;
+        color: $text-gray;
+        margin-bottom: 15px;
+    }
+}
+
+/* WIZYTÓWKA DEALERA */
+.seller-badge {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #eee;
+
+    .seller-icon {
+        width: 60px;
+        height: 60px;
+        background: #fff;
+        border: 1px solid #eee;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+        border-radius: 4px;
+        overflow: hidden;
+        padding: 2px;
+        
+        img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+    }
+}
+
+.action-link {
+    color: $primary-blue;
+    text-decoration: none;
+    font-size: 14px;
+    display: block;
+    margin-bottom: 8px;
+    
+    &:hover { 
+        text-decoration: underline;
+        color: $primary-blue-hover;
+    }
+}

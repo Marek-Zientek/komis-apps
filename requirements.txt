@@ -1,0 +1,11 @@
+Django==4.2.11
+Pillow
+pytz
+sqlparse
+asgiref
+typing-extensions
+pymysql
+whitenoise
+weasyprint
+django-smart-selects
+django-jazzmin
