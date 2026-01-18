@@ -1,4 +1,4 @@
-<option value="">Wszystkie modele</option>
+<option value="">---------</option>
 {% for model in models %}
-    <option value="{{ model.id }}">{{ model.name }}</option>
+<option value="{{ model.pk }}">{{ model.name }}</option>
 {% endfor %}

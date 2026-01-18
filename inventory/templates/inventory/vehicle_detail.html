@@ -1,12 +1,14 @@
 {% extends 'inventory/base.html' %}
-{% load humanize %}
 {% load static %}
+{% load humanize %} 
 
 {% block title %}{{ vehicle.make }} {{ vehicle.model }} - {{ block.super }}{% endblock %}
 
 {% block content %}
-<div class="container py-4">
 
+
+<div class="container py-4">
+    
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{% url 'index' %}">Strona główna</a></li>
@@ -15,13 +17,22 @@
         </ol>
     </nav>
 
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
     {% if vehicle.caretaker %}
     <div class="caretaker-interactive mb-4">
         <div class="caretaker-card">
             <div class="caretaker-header d-flex align-items-center p-3">
                 <div class="position-relative me-3">
-                    {% if vehicle.caretaker.photo %}
-                        <img src="{{ vehicle.caretaker.photo.url }}" alt="{{ vehicle.caretaker.name }}" class="caretaker-img rounded-circle" style="width: 60px; height: 60px; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                    {% if vehicle.caretaker.profile.photo %}
+                        <img src="{{ vehicle.caretaker.profile.photo.url }}" alt="{{ vehicle.caretaker.get_full_name }}" class="caretaker-img rounded-circle" style="width: 60px; height: 60px; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
                     {% else %}
                         <div class="caretaker-placeholder rounded-circle bg-light d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
                             <i class="fas fa-user text-secondary"></i>
@@ -31,7 +42,13 @@
                 </div>
                 <div class="flex-grow-1">
                     <span class="text-uppercase text-primary fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">Opiekun oferty</span>
-                    <h5 class="mb-0 fw-bolder text-dark">{{ vehicle.caretaker.name }}</h5>
+                    <h5 class="mb-0 fw-bolder text-dark">
+                        {% if vehicle.caretaker.get_full_name %}
+                            {{ vehicle.caretaker.get_full_name }}
+                        {% else %}
+                            {{ vehicle.caretaker.username }}
+                        {% endif %}
+                    </h5>
                     <small class="text-muted d-block" style="font-size: 0.8rem;">Kliknij, aby rozwinąć kontakt</small>
                 </div>
                 <div class="expand-icon text-muted" style="transition: transform 0.3s;">
@@ -41,8 +58,14 @@
             <div class="caretaker-details">
                 <div class="details-content p-3 pt-0 border-top mt-2">
                     <div class="d-grid gap-2">
-                        <a href="tel:{{ vehicle.caretaker.phone }}" class="btn btn-primary py-2 shadow-sm"><i class="fas fa-phone-alt me-2"></i> {{ vehicle.caretaker.phone }}</a>
+                        {% if vehicle.caretaker.profile.phone %}
+                            <a href="tel:{{ vehicle.caretaker.profile.phone }}" class="btn btn-primary py-2 shadow-sm"><i class="fas fa-phone-alt me-2"></i> {{ vehicle.caretaker.profile.phone }}</a>
+                        {% else %}
+                             <button class="btn btn-secondary py-2 disabled">Brak numeru telefonu</button>
+                        {% endif %}
+                        
                         <a href="mailto:{{ vehicle.caretaker.email }}" class="btn btn-light border py-2"><i class="fas fa-envelope me-2"></i> Napisz wiadomość</a>
+                        
                         <a href="{% url 'vehicle_list' %}?caretaker={{ vehicle.caretaker.id }}" class="text-center text-muted small mt-2 text-decoration-none hover-underline">
                             Zobacz inne oferty tego opiekuna <i class="fas fa-arrow-right ms-1"></i>
                         </a>
@@ -83,32 +106,26 @@
                         <div class="col-4 col-md-2 mb-3">
                             <i class="fas fa-calendar-alt text-primary fa-2x mb-2"></i>
                             <div class="small fw-bold">{{ vehicle.year }}</div>
-                            <div class="text-muted small" style="font-size: 0.7rem;">Rok</div>
                         </div>
                         <div class="col-4 col-md-2 mb-3">
                             <i class="fas fa-road text-primary fa-2x mb-2"></i>
                             <div class="small fw-bold">{{ vehicle.mileage }} km</div>
-                            <div class="text-muted small" style="font-size: 0.7rem;">Przebieg</div>
                         </div>
                         <div class="col-4 col-md-2 mb-3">
                             <i class="fas fa-gas-pump text-primary fa-2x mb-2"></i>
                             <div class="small fw-bold">{{ vehicle.get_fuel_type_display }}</div>
-                            <div class="text-muted small" style="font-size: 0.7rem;">Paliwo</div>
                         </div>
                         <div class="col-4 col-md-2 mb-3">
                             <i class="fas fa-cube text-primary fa-2x mb-2"></i>
                             <div class="small fw-bold">{{ vehicle.capacity }} cm³</div>
-                            <div class="text-muted small" style="font-size: 0.7rem;">Pojemność</div>
                         </div>
                         <div class="col-4 col-md-2 mb-3">
                             <i class="fas fa-tachometer-alt text-primary fa-2x mb-2"></i>
                             <div class="small fw-bold">{{ vehicle.power }} KM</div>
-                            <div class="text-muted small" style="font-size: 0.7rem;">Moc</div>
                         </div>
                         <div class="col-4 col-md-2 mb-3">
                             <i class="fas fa-cog text-primary fa-2x mb-2"></i>
                             <div class="small fw-bold">{{ vehicle.get_gearbox_display }}</div>
-                            <div class="text-muted small" style="font-size: 0.7rem;">Skrzynia</div>
                         </div>
                     </div>
                 </div>
@@ -131,27 +148,22 @@
                 </div>
                 
                 <div class="tab-pane fade bg-white p-4 border border-top-0 rounded-bottom" id="equip">
-    
                     {% if vehicle.equipment.exists %}
                         {% regroup vehicle.equipment.all|dictsort:"category.name" by category as equipment_list %}
-                
                         <div class="accordion" id="equipmentAccordion">
                             {% for category in equipment_list %}
                             <div class="accordion-item border-0 mb-2 shadow-sm rounded overflow-hidden">
                                 <h2 class="accordion-header" id="heading{{ forloop.counter }}">
-                                    <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} fw-bold bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ forloop.counter }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="collapse{{ forloop.counter }}">
+                                    <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} fw-bold bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ forloop.counter }}">
                                         {{ category.grouper }}
                                     </button>
                                 </h2>
-                                <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" aria-labelledby="heading{{ forloop.counter }}" data-bs-parent="#equipmentAccordion">
+                                <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#equipmentAccordion">
                                     <div class="accordion-body bg-white">
                                         <div class="row">
                                             {% for item in category.list %}
                                             <div class="col-md-6 mb-2">
-                                                <div class="d-flex align-items-center">
-                                                    <i class="fas fa-check-circle text-success me-2"></i>
-                                                    <span>{{ item.name }}</span>
-                                                </div>
+                                                <i class="fas fa-check-circle text-success me-2"></i> {{ item.name }}
                                             </div>
                                             {% endfor %}
                                         </div>
@@ -161,16 +173,13 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <div class="text-center py-4 text-muted">
-                            <i class="fas fa-clipboard-list fa-3x mb-3 text-light-gray"></i>
-                            <p>Brak szczegółowego wyposażenia dla tego pojazdu.</p>
-                        </div>
+                        <p class="text-muted text-center py-4">Brak szczegółowego wyposażenia.</p>
                     {% endif %}
-                
                 </div>
             </div>
+        </div>
 
-        </div> <div class="col-lg-4">
+        <div class="col-lg-4">
             <div class="sticky-sidebar" style="position: sticky; top: 20px;">
                 
                 <div class="card border-0 shadow-sm mb-4">
@@ -181,30 +190,61 @@
                         </div>
                         
                         <div class="mb-4">
-                            <span class="price-highlight text-danger">{{ vehicle.price|floatformat:0|intcomma }}</span>
-                            <span class="currency-suffix text-dark">PLN</span>
-                        </div>
-                        
-                        <div class="mb-3">
-                            {% if vehicle.invoice_type == 'VAT23' %}
-                                <span class="badge bg-success-subtle text-success border border-success">Faktura VAT 23%</span>
-                            {% elif vehicle.invoice_type == 'VAT_MARZA' %}
-                                <span class="badge bg-info-subtle text-info border border-info">Faktura VAT Marża</span>
+                            <span class="price-highlight">{{ vehicle.price|floatformat:0|intcomma }}</span>
+                            <span class="currency-suffix">PLN</span>
+                            {% if vehicle.invoice_type %}
+                                <div class="small text-muted mt-1">{{ vehicle.get_invoice_type_display }}</div>
                             {% endif %}
-                            
+                        </div>
+
+                        <div class="mb-3">
                             {% if vehicle.status == 'ON_YARD' %}
-                                <span class="badge bg-primary">Dostępny</span>
+                                <span class="badge bg-success">Dostępny</span>
+                            {% elif vehicle.status == 'RESERVED' %}
+                                <span class="badge bg-warning text-dark">Zarezerwowany</span>
+                            {% else %}
+                                <span class="badge bg-danger">Sprzedany</span>
                             {% endif %}
                         </div>
 
                         <div class="d-grid gap-2">
-                            <button class="btn btn-outline-primary fw-bold" onclick="alert('Pokaż numer: +48 123 456 789')">
-                                <i class="fas fa-phone me-2"></i> Pokaż numer
-                            </button>
-                            <a href="#contact-form" class="btn btn-primary fw-bold">
+                            
+                            <div class="phone-reveal-container">
+                                <button class="btn btn-outline-primary fw-bold w-100" id="showPhoneBtn" onclick="revealPhone()">
+                                    <i class="fas fa-phone me-2"></i> Pokaż numer
+                                </button>
+                                
+                                <div id="actualPhone" class="d-none bg-primary text-white text-center py-2 rounded fw-bold fs-5">
+                                    {% if vehicle.caretaker.profile.phone %}
+                                        <a href="tel:{{ vehicle.caretaker.profile.phone }}" class="text-white text-decoration-none">
+                                            <i class="fas fa-user-tie me-2"></i> {{ vehicle.caretaker.profile.phone }}
+                                        </a>
+                                    {% elif vehicle.branch.phone %}
+                                        <a href="tel:{{ vehicle.branch.phone }}" class="text-white text-decoration-none">
+                                            <i class="fas fa-building me-2"></i> {{ vehicle.branch.phone }}
+                                        </a>
+                                    {% else %}
+                                        Brak numeru
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn btn-primary fw-bold" data-bs-toggle="modal" data-bs-target="#contactModal">
                                 <i class="fas fa-envelope me-2"></i> Napisz wiadomość
-                            </a>
+                            </button>
                         </div>
+
+<script>
+function revealPhone() {
+    var btn = document.getElementById('showPhoneBtn');
+    var numberBox = document.getElementById('actualPhone');
+    
+    if (btn && numberBox) {
+        btn.classList.add('d-none');       // Ukryj przycisk
+        numberBox.classList.remove('d-none'); // Pokaż numer
+    }
+}
+</script>
                     </div>
                 </div>
 
@@ -217,7 +257,7 @@
                     </div>
                     
                     <input type="hidden" id="vehiclePrice" value="{{ vehicle.price|stringformat:'f' }}">
-                
+
                     <div class="mb-4">
                         <div class="d-flex justify-content-between align-items-end mb-2">
                             <label class="small text-muted text-uppercase fw-bold">Wpłata własna</label>
@@ -228,7 +268,7 @@
                         </div>
                         <input type="range" class="form-range custom-range" id="ownContributionRange" min="0" max="{{ vehicle.price|stringformat:'f' }}" value="0" step="1000">
                     </div>
-                
+
                     <div class="mb-4">
                         <div class="d-flex justify-content-between align-items-end mb-2">
                             <label class="small text-muted text-uppercase fw-bold">Okres spłaty</label>
@@ -237,49 +277,108 @@
                             </div>
                         </div>
                         <input type="range" class="form-range custom-range" id="monthsRange" min="6" max="120" value="60" step="6">
-                        <div class="d-flex justify-content-between small text-muted mt-1 px-1" style="font-size: 0.75rem;">
-                            <span>6 mies.</span>
-                            <span>120 mies.</span>
-                        </div>
                     </div>
-                
+
                     <div class="result-box bg-light rounded-3 p-3 text-center border mt-2">
-                        <div class="small text-muted text-uppercase fw-bold mb-1" style="letter-spacing: 1px;">Twój miesięczny koszt</div>
+                        <div class="small text-muted text-uppercase fw-bold mb-1">Twój miesięczny koszt</div>
                         <div class="mb-2">
-                            <span id="monthlyInstallment" class="price-highlight">Obliczam...</span>
-                            <span class="currency-suffix">PLN</span>
-                        </div>
-                        <div class="badge bg-success bg-opacity-10 text-success border border-success-subtle px-3 py-1 rounded-pill">
-                            <i class="fas fa-check-circle me-1"></i> Dostępne od ręki
+                            <span id="monthlyInstallment" class="price-highlight" style="font-size: 2rem !important;">Obliczam...</span>
+                            <span class="currency-suffix" style="font-size: 1rem;">PLN</span>
                         </div>
                     </div>
-                    
-                    <div class="mt-3 text-center">
-                        <a href="{% url 'contact' %}?subject=Finansowanie {{ vehicle.title }}" class="btn btn-link text-decoration-none text-muted small">
-                            <i class="fas fa-info-circle me-1"></i> Szczegóły oferty finansowania
+                </div>
+
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="fas fa-file-alt text-primary me-2"></i> Dokumenty
+                    </div>
+                    <div class="list-group list-group-flush">
+                        <a href="{% url 'generate_offer_pdf' vehicle.slug %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-file-pdf text-danger me-2"></i> Pobierz ofertę (PDF)</span>
+                            <i class="fas fa-download text-muted small"></i>
                         </a>
+                        <a href="{% url 'agreement_pdf' vehicle.slug %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-file-signature text-secondary me-2"></i> Wzór umowy kupna</span>
+                            <i class="fas fa-download text-muted small"></i>
+                        </a>
+                        <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" data-bs-toggle="modal" data-bs-target="#contactModal" onclick="setSubject('Prośba o przesłanie oferty PDF')">
+                            <span><i class="fas fa-envelope-open-text text-success me-2"></i> Wyślij ofertę na e-mail</span>
+                            <i class="fas fa-paper-plane text-muted small"></i>
+                        </button>
                     </div>
                 </div>
 
                 <div class="card border-0 shadow-sm">
                     <div class="card-body">
                         <div class="d-flex align-items-center mb-3">
-                            <img src="{% static 'img/logo-small.png' %}" alt="Logo" class="me-3" style="width: 50px; height: auto;" onerror="this.style.display='none'">
+                            {% if vehicle.branch.logo %}
+                                <img src="{{ vehicle.branch.logo.url }}" class="me-3" style="width: 50px; height: auto;">
+                            {% endif %}
                             <div>
                                 <div class="small text-muted text-uppercase">Sprzedający</div>
-                                <h6 class="fw-bold mb-0">Komis "Angelika" - Wrocław</h6>
-                                <div class="small text-muted"><i class="fas fa-map-marker-alt me-1"></i> Wrocław</div>
+                                <h6 class="fw-bold mb-0">
+                                    {% if vehicle.branch %}
+                                        {{ vehicle.branch.name }}
+                                    {% else %}
+                                        Drupeo Komis
+                                    {% endif %}
+                                </h6>
+                                <div class="small text-muted"><i class="fas fa-map-marker-alt me-1"></i> {{ vehicle.branch.city }}</div>
                             </div>
                         </div>
-                        <div class="text-success small bg-success-subtle p-2 rounded text-center border border-success-subtle">
-                            <i class="fas fa-shield-alt me-1"></i> Zweryfikowany sprzedawca
-                        </div>
+                        {% if vehicle.branch.google_map_link %}
+                            <a href="{{ vehicle.branch.google_map_link }}" target="_blank" class="btn btn-outline-secondary btn-sm w-100">
+                                <i class="fas fa-map-marked-alt me-2"></i> Jak dojechać?
+                            </a>
+                        {% endif %}
                     </div>
                 </div>
 
-            </div> </div> </div> </div>
+            </div> </div>
+    </div>
+</div>
+
+<div class="modal fade" id="contactModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Napisz do nas</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{% url 'vehicle_detail' vehicle.slug %}">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary fw-bold">
+                            <i class="fas fa-paper-plane me-2"></i> Wyślij wiadomość
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
+// 1. Skrypt do odsłaniania numeru
+function revealPhone() {
+    document.getElementById('showPhoneBtn').classList.add('d-none');
+    document.getElementById('actualPhone').classList.remove('d-none');
+}
+
+// 2. Skrypt do zmiany tematu (np. dla prośby o PDF)
+function setSubject(text) {
+    // Próbujemy znaleźć pole 'message' lub inne (zależy jak nazwano pola w ContactForm)
+    // Zakładam standardowe pole textarea
+    let msgField = document.querySelector('textarea[name="message"]');
+    if(msgField) {
+        msgField.value = text + " dla pojazdu: {{ vehicle.title }}. \n";
+    }
+}
+
+// 3. Kalkulator (Ten co działał)
 document.addEventListener('DOMContentLoaded', function() {
     const priceInput = document.getElementById('vehiclePrice');
     const ownInput = document.getElementById('ownContribution');
@@ -288,38 +387,31 @@ document.addEventListener('DOMContentLoaded', function() {
     const monthsDisplay = document.getElementById('monthsDisplay');
     const resultDisplay = document.getElementById('monthlyInstallment');
 
-    const INTEREST_RATE = 0.0999; // 9.99%
+    const INTEREST_RATE = 0.0999; 
 
-    if(!priceInput || !ownInput) return; // Zabezpieczenie przed błędami
+    if(!priceInput || !ownInput) return;
 
     function calculate() {
-        // Usuwamy przecinki (jeśli polski format) i konwertujemy na liczbę
         let priceStr = priceInput.value.replace(',', '.');
         const price = parseFloat(priceStr);
-        
         let own = parseFloat(ownInput.value);
         const months = parseInt(monthsRange.value);
 
         if (own > price) { own = price; ownInput.value = price; }
         if (own < 0) { own = 0; ownInput.value = 0; }
-        
         ownRange.value = own;
 
         const loanAmount = price - own;
-
         if (loanAmount <= 0) {
-            resultDisplay.innerText = "0 PLN";
+            resultDisplay.innerText = "0";
             return;
         }
 
         const r = INTEREST_RATE / 12;
         const installment = loanAmount * ( (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1) );
-
-        // Formatowanie liczby: "2 500" (polska spacja jako separator)
-const formattedInstallment = Math.round(installment).toLocaleString('pl-PL');
-
-// Wstawiamy samą liczbę (PLN jest już w HTML obok)
-resultDisplay.innerText = formattedInstallment;
+        
+        // Formatowanie ze spacjami
+        resultDisplay.innerText = Math.round(installment).toLocaleString('pl-PL');
         monthsDisplay.innerText = months;
     }
 
@@ -330,12 +422,11 @@ resultDisplay.innerText = formattedInstallment;
     });
     monthsRange.addEventListener('input', calculate);
 
-    // Init: 10% wpłaty na start
+    // Init
     let priceStr = priceInput.value.replace(',', '.');
     const startOwn = Math.round(parseFloat(priceStr) * 0.1);
     ownInput.value = startOwn;
     ownRange.value = startOwn;
-    
     calculate();
 });
 </script>

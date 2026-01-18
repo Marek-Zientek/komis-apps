@@ -1,93 +1,226 @@
 {% extends 'inventory/base.html' %}
 {% load static %}
 
-{% block title %}Finansowanie i Ubezpieczenia - Drupeo Komis{% endblock %}
+{% block title %}Finansowanie - {{ block.super }}{% endblock %}
 
 {% block content %}
-
-<div class="bg-primary py-5 mb-5 text-white text-center" style="background: linear-gradient(135deg, #0071ce 0%, #004e92 100%);">
-    <div class="container">
-        <h1 class="display-5 fw-bold">Sfinansujemy Twój Zakup</h1>
-        <p class="lead mb-0 opacity-75">Kredyt, Leasing, Ubezpieczenie - wszystko w jednym miejscu.</p>
+<div class="bg-primary text-white py-5 mb-5" style="background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold">Finansowanie Twojego Samochodu</h1>
+        <p class="lead mb-0">Oblicz ratę, wybierz ofertę i wyjedź nowym autem jeszcze dziś.</p>
     </div>
 </div>
 
-<div class="container mb-5">
-    <div class="row g-5 align-items-center">
-        <div class="col-lg-6">
-            <h2 class="fw-bold mb-4">Dlaczego warto skorzystać z naszej oferty?</h2>
-            <p class="text-muted mb-4">
-                Współpracujemy z czołowymi bankami i firmami leasingowymi w Polsce. 
-                Dzięki temu możemy zaproponować warunki niedostępne dla klienta indywidualnego. 
-                Decyzję kredytową otrzymasz nawet w ciągu godziny.
-            </p>
-            
-            <ul class="list-unstyled">
-                <li class="mb-3 d-flex align-items-center">
-                    <i class="fas fa-check-circle text-success fa-lg me-3"></i>
-                    <div>
-                        <strong>Procedura Uproszczona</strong>
-                        <div class="text-muted small">Wymagamy minimum dokumentów, bez zaświadczeń z ZUS/US.</div>
-                    </div>
-                </li>
-                <li class="mb-3 d-flex align-items-center">
-                    <i class="fas fa-check-circle text-success fa-lg me-3"></i>
-                    <div>
-                        <strong>Elastyczny okres</strong>
-                        <div class="text-muted small">Rozłożymy raty od 6 do nawet 96 miesięcy.</div>
-                    </div>
-                </li>
-                <li class="mb-3 d-flex align-items-center">
-                    <i class="fas fa-check-circle text-success fa-lg me-3"></i>
-                    <div>
-                        <strong>Wkład własny od 0%</strong>
-                        <div class="text-muted small">Wyjedź autem bez angażowania własnej gotówki.</div>
-                    </div>
-                </li>
-            </ul>
-
-            <div class="mt-4">
-                <a href="{% url 'index' %}" class="btn btn-outline-primary px-4 py-2">Zobacz nasze samochody</a>
+<div class="container pb-5">
+    
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i> {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
-        </div>
+        {% endfor %}
+    {% endif %}
 
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-lg p-4">
-                <div class="text-center mb-4">
-                    <i class="fas fa-calculator fa-3x text-primary mb-3"></i>
-                    <h4>Zamów kalkulację</h4>
-                    <p class="text-muted small">Nasz doradca przygotuje ofertę dopasowaną do Ciebie.</p>
+    <div class="row">
+        <div class="col-lg-7 mb-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0 fw-bold text-primary"><i class="fas fa-calculator me-2"></i> Kalkulator Raty</h4>
                 </div>
-                
-                <form>
-                    <div class="row g-3">
-                        <div class="col-6">
-                            <label class="form-label small fw-bold">Rodzaj finansowania</label>
-                            <select class="form-select">
-                                <option>Leasing Operacyjny</option>
-                                <option>Kredyt Samochodowy</option>
-                                <option>Pożyczka Leasingowa</option>
-                            </select>
+                <div class="card-body p-4">
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-uppercase text-muted small">Cena pojazdu (Brutto)</label>
+                        <div class="input-group input-group-lg">
+                            <input type="number" id="calcPrice" class="form-control fw-bold" value="50000" step="1000">
+                            <span class="input-group-text">PLN</span>
                         </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-bold">Okres (miesiące)</label>
-                            <select class="form-select">
-                                <option>36 miesięcy</option>
-                                <option>48 miesięcy</option>
-                                <option selected>60 miesięcy</option>
-                            </select>
+                        <input type="range" class="form-range mt-2" id="rangePrice" min="10000" max="300000" step="1000" value="50000">
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between">
+                            <label class="form-label fw-bold text-uppercase text-muted small">Wpłata własna</label>
+                            <span class="fw-bold text-primary" id="ownPercentDisplay">10%</span>
                         </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-bold">Twój numer telefonu</label>
-                            <input type="text" class="form-control" placeholder="+48 ...">
+                        <div class="input-group">
+                            <input type="number" id="calcOwn" class="form-control" value="5000">
+                            <span class="input-group-text">PLN</span>
                         </div>
-                        <div class="col-12">
-                            <button class="btn btn-primary w-100 py-2 fw-bold">Poproś o ofertę</button>
+                        <input type="range" class="form-range mt-2" id="rangeOwn" min="0" max="50000" step="500" value="5000">
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between">
+                            <label class="form-label fw-bold text-uppercase text-muted small">Okres finansowania</label>
+                            <span class="fw-bold text-primary"><span id="monthsDisplay">60</span> mies.</span>
+                        </div>
+                        <div class="px-2">
+                            <input type="range" class="form-range" id="rangeMonths" min="6" max="120" step="6" value="60">
+                        </div>
+                        <div class="d-flex justify-content-between text-muted small mt-1">
+                            <span>6 mies.</span>
+                            <span>120 mies.</span>
                         </div>
                     </div>
-                </form>
+
+                    <hr>
+
+                    <div class="text-center py-3 bg-light rounded-3 border">
+                        <p class="mb-1 text-muted text-uppercase fw-bold small">Szacowana rata miesięczna</p>
+                        <h1 class="display-4 fw-bold text-primary mb-0">
+                            <span id="monthlyResult">0</span> <span class="fs-4">PLN</span>
+                        </h1>
+                        <small class="text-muted">*Kalkulacja orientacyjna (RRSO ~9.99%)</small>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5 mb-4">
+            <div class="card shadow border-0 h-100 bg-primary text-white" style="background: linear-gradient(180deg, #0d6efd 0%, #0043a8 100%);">
+                <div class="card-body p-4">
+                    <h3 class="fw-bold mb-3"><i class="fas fa-paper-plane me-2"></i> Zamów ofertę</h3>
+                    <p class="opacity-75 mb-4">Dane z kalkulatora zostały przeniesione do formularza. Uzupełnij kontakt, a my przygotujemy ofertę.</p>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="small opacity-75">Wpłata</label>
+                                {{ form.own_contribution }} 
+                            </div>
+                            <div class="col-6">
+                                <label class="small opacity-75">Okres</label>
+                                {{ form.period }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="small opacity-75">Rodzaj finansowania</label>
+                            {{ form.financing_type }}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.vehicle_link }}
+                        </div>
+
+                        <hr class="border-light opacity-25">
+
+                        <div class="row g-2">
+                            <div class="col-6 mb-2">{{ form.first_name }}</div>
+                            <div class="col-6 mb-2">{{ form.last_name }}</div>
+                        </div>
+                        <div class="mb-2">{{ form.phone }}</div>
+                        <div class="mb-3">{{ form.email }}</div>
+
+                        <button type="submit" class="btn btn-light w-100 fw-bold text-primary py-3 shadow-sm">
+                            WYŚLIJ ZAPYTANIE <i class="fas fa-arrow-right ms-2"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5 text-center">
+        <div class="col-md-4 mb-4">
+            <div class="p-4 border rounded-3 bg-white shadow-sm h-100">
+                <div class="text-primary mb-3"><i class="fas fa-car fa-3x"></i></div>
+                <h4 class="fw-bold">Leasing</h4>
+                <p class="text-muted">Idealny dla firm. Wrzuć ratę w koszty, odlicz VAT i ciesz się nowym autem. Minimum formalności.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="p-4 border rounded-3 bg-white shadow-sm h-100">
+                <div class="text-primary mb-3"><i class="fas fa-money-bill-wave fa-3x"></i></div>
+                <h4 class="fw-bold">Kredyt</h4>
+                <p class="text-muted">Dla osób prywatnych. Elastyczny okres spłaty do 120 miesięcy. Możliwość kredytowania 100% wartości.</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="p-4 border rounded-3 bg-white shadow-sm h-100">
+                <div class="text-primary mb-3"><i class="fas fa-handshake fa-3x"></i></div>
+                <h4 class="fw-bold">Uproszczona procedura</h4>
+                <p class="text-muted">Decyzja nawet w 1 godzinę. Współpracujemy z wiodącymi bankami w Polsce.</p>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Elementy Kalkulatora
+    const priceInput = document.getElementById('calcPrice');
+    const rangePrice = document.getElementById('rangePrice');
+    
+    const ownInput = document.getElementById('calcOwn');
+    const rangeOwn = document.getElementById('rangeOwn');
+    const ownPercentDisplay = document.getElementById('ownPercentDisplay');
+    
+    const rangeMonths = document.getElementById('rangeMonths');
+    const monthsDisplay = document.getElementById('monthsDisplay');
+    
+    const resultDisplay = document.getElementById('monthlyResult');
+
+    // Elementy Formularza (do automatycznego uzupełniania)
+    const formOwn = document.getElementById('formOwnContribution');
+    const formPeriod = document.getElementById('formPeriod');
+
+    // Stałe
+    const INTEREST_RATE = 0.09; // 9% rocznie (uproszczone)
+
+    function updateCalculations() {
+        let price = parseFloat(priceInput.value) || 0;
+        let own = parseFloat(ownInput.value) || 0;
+        let months = parseInt(rangeMonths.value);
+
+        // Walidacja Wpłaty (nie może być większa niż cena)
+        if (own > price) { own = price; ownInput.value = price; }
+        
+        // Aktualizacja suwaków
+        rangePrice.value = price;
+        rangeOwn.max = price; // Max wpłata to cena auta
+        rangeOwn.value = own;
+
+        // Procent wpłaty
+        let percent = price > 0 ? Math.round((own / price) * 100) : 0;
+        ownPercentDisplay.innerText = percent + "%";
+
+        // Wyświetlanie miesięcy
+        monthsDisplay.innerText = months;
+
+        // Obliczanie raty
+        let loanAmount = price - own;
+        let installment = 0;
+
+        if (loanAmount > 0) {
+            let r = INTEREST_RATE / 12;
+            installment = loanAmount * ( (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1) );
+        }
+
+        resultDisplay.innerText = Math.round(installment).toLocaleString('pl-PL');
+
+        // === PRZEPISANIE DO FORMULARZA ===
+        if (formOwn) formOwn.value = own + " PLN";
+        if (formPeriod) formPeriod.value = months;
+    }
+
+    // Event Listenery
+    priceInput.addEventListener('input', updateCalculations);
+    rangePrice.addEventListener('input', function() { priceInput.value = this.value; updateCalculations(); });
+
+    ownInput.addEventListener('input', updateCalculations);
+    rangeOwn.addEventListener('input', function() { ownInput.value = this.value; updateCalculations(); });
+
+    rangeMonths.addEventListener('input', updateCalculations);
+
+    // Start
+    updateCalculations();
+});
+</script>
+
 {% endblock %}

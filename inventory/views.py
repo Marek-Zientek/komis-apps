@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.db.models import Q
 from decimal import Decimal # Do obliczeń ceny
 import os
@@ -10,7 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from fpdf import FPDF
 from .models import Vehicle, CarMake, CarModel, FuelType, GearboxType, BodyType, Branch, Lead
-from .forms import ContactForm
+from .forms import ContactForm, FinancingForm
 
 # --- 1. STRONA GŁÓWNA (Z FILTRAMI) ---
 def index(request):
@@ -363,9 +364,42 @@ def contact_view(request):
     return render(request, 'inventory/contact.html', context)
 
     # --- 8. STRONA FINANSOWANIA ---
+# --- Pamiętaj o imporcie na górze pliku: from .forms import FinancingForm ---
+
 def financing_view(request):
-    # Tutaj w przyszłości możemy dodać obsługę formularza
-    return render(request, 'inventory/financing.html')
+    if request.method == 'POST':
+        form = FinancingForm(request.POST)
+        if form.is_valid():
+            # 1. Tworzymy obiekt Lead, ale jeszcze nie zapisujemy do bazy
+            lead = form.save(commit=False)
+            
+            # 2. Pobieramy dane z dodatkowych pól
+            f_type = form.cleaned_data['financing_type']
+            own = form.cleaned_data['own_contribution']
+            period = form.cleaned_data['period']
+            link = form.cleaned_data['vehicle_link'] or "Brak linku"
+            
+            # 3. Budujemy treść wiadomości dla Handlowca
+            lead.message = f"""
+            --- ZAPYTANIE O FINANSOWANIE ---
+            Rodzaj: {f_type}
+            Wpłata własna: {own}
+            Okres: {period}
+            Link do auta: {link}
+            --------------------------------
+            Wygenerowano z formularza kalkulatora.
+            """
+            
+            # 4. Ustawiamy status i zapisujemy
+            lead.status = 'NEW'
+            lead.save()
+            
+            messages.success(request, "Twój wniosek o wycenę finansowania został wysłany! Skontaktujemy się wkrótce.")
+            return redirect('financing')
+    else:
+        form = FinancingForm()
+
+    return render(request, 'inventory/financing.html', {'form': form})
 
 # --- 9. AJAX / HTMX: Ładowanie modeli ---
 def load_models(request):
@@ -375,6 +409,7 @@ def load_models(request):
     else:
         models = CarModel.objects.none()
     
+    # Zwracamy mały fragment HTML z opcjami <option>...</option>
     return render(request, 'inventory/partials/model_dropdown_list_options.html', {'models': models})
 
 
@@ -492,22 +527,22 @@ def vehicle_list(request):
     # 1. Pobierz wszystkie dostępne auta
     vehicles = Vehicle.objects.filter(status='ON_YARD').order_by('-created_at')
     
-    # 2. Sprawdź, czy w adresie jest "?caretaker=1"
+    # 2. Sprawdź, czy w adresie jest "?caretaker=2"
     caretaker_id = request.GET.get('caretaker')
     caretaker = None
     
     if caretaker_id:
-        # Jeśli jest filtr, zawęź listę aut do tego opiekuna
+        # filtrujemy po ID użytkownika (User), a nie Caretaker
         vehicles = vehicles.filter(caretaker_id=caretaker_id)
-        # Pobierz dane opiekuna, żeby wyświetlić nagłówek "Oferty Marka"
-        from .models import Caretaker
+        
+        # Pobieramy obiekt Usera, żeby wyświetlić jego dane w nagłówku
         try:
-            caretaker = Caretaker.objects.get(id=caretaker_id)
-        except Caretaker.DoesNotExist:
+            caretaker = User.objects.get(id=caretaker_id)
+        except User.DoesNotExist:
             pass
 
     context = {
         'vehicles': vehicles,
-        'caretaker': caretaker, # Przekazujemy obiekt opiekuna do szablonu
+        'caretaker': caretaker, # Przekazujemy Usera do szablonu
     }
     return render(request, 'inventory/vehicle_list.html', context)

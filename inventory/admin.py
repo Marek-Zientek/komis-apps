@@ -1,165 +1,71 @@
 from django.contrib import admin
-from django.utils.html import format_html
-from django.urls import reverse
-from django.db import models
-from django.forms import CheckboxSelectMultiple
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.models import User
+from .models import *
 
-# Importujemy wszystkie Twoje modele
-from .models import (
-    Vehicle, VehicleImage, VehicleEquipment, EquipmentCategory,
-    CarMake, CarModel, Branch, FuelType, GearboxType, BodyType, DriveType,
-    Lead, Caretaker  # <--- Musisz dopisać to tutaj!
-)
+# --- 1. PROFIL HANDLOWCA (INLINE) ---
+class UserProfileInline(admin.StackedInline):
+    model = UserProfile
+    can_delete = False
+    verbose_name_plural = 'Profil Handlowca (Telefon, Zdjęcie)'
 
-# --- REJESTRACJA PROSTYCH SŁOWNIKÓW ---
+admin.site.unregister(User)
+
+@admin.register(User)
+class UserAdmin(BaseUserAdmin):
+    inlines = (UserProfileInline,)
+
+# --- 2. KONFIGURACJA SŁOWNIKÓW (Z WYSZUKIWARKĄ) ---
+
+@admin.register(CarMake)
+class CarMakeAdmin(admin.ModelAdmin):
+    search_fields = ['name'] # Pozwala szukać marki
+    list_display = ['name', 'slug']
+
+@admin.register(CarModel)
+class CarModelAdmin(admin.ModelAdmin):
+    search_fields = ['name', 'make__name'] # Pozwala szukać po nazwie modelu I marki
+    list_display = ['make', 'name']
+    list_filter = ['make'] # Filtr marek po prawej stronie
+    autocomplete_fields = ['make'] # Ułatwia wybór marki przy edycji modelu
+
+# Pozostałe proste słowniki
+admin.site.register(Branch)
 admin.site.register(FuelType)
 admin.site.register(GearboxType)
 admin.site.register(BodyType)
 admin.site.register(DriveType)
-admin.site.register(Branch)
+admin.site.register(EquipmentCategory)
+admin.site.register(VehicleEquipment)
+admin.site.register(Lead)
 
-# --- 1. KATEGORIE WYPOSAŻENIA (NOWOŚĆ) ---
-@admin.register(EquipmentCategory)
-class EquipmentCategoryAdmin(admin.ModelAdmin):
-    list_display = ('name', 'order')
-    list_editable = ('order',)  # Pozwala zmieniać kolejność bez wchodzenia w edycję
-    ordering = ('order',)
-
-# --- 2. ELEMENTY WYPOSAŻENIA ---
-@admin.register(VehicleEquipment)
-class VehicleEquipmentAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category')
-    list_filter = ('category',)
-    search_fields = ('name',)
-    ordering = ('category__order', 'name')
-
-# --- 3. MARKI SAMOCHODÓW ---
-@admin.register(CarMake)
-class CarMakeAdmin(admin.ModelAdmin):
-    list_display = ('name', 'slug', 'logo_preview')
-    prepopulated_fields = {'slug': ('name',)}
-    search_fields = ('name',)
-
-    def logo_preview(self, obj):
-        if obj.logo:
-            return format_html('<img src="{}" style="max-height: 30px;" />', obj.logo.url)
-        return "-"
-    logo_preview.short_description = "Logo"
-
-# --- 4. MODELE SAMOCHODÓW ---
-@admin.register(CarModel)
-class CarModelAdmin(admin.ModelAdmin):
-    list_display = ('name', 'make')
-    list_filter = ('make',)
-    search_fields = ('name', 'make__name')
-
-# --- 5. ZDJĘCIA W EDYCJI POJAZDU (INLINE) ---
+# --- 3. KONFIGURACJA POJAZDU (NAPRAWIONY WYBÓR MODELI) ---
 class VehicleImageInline(admin.TabularInline):
     model = VehicleImage
-    extra = 5  # Od razu 5 pustych miejsc na zdjęcia
-    readonly_fields = ('image_preview',)
+    extra = 3
 
-    def image_preview(self, obj):
-        if obj.image:
-            return format_html('<img src="{}" style="max-height: 100px; border-radius: 4px;" />', obj.image.url)
-        return ""
-    image_preview.short_description = "Podgląd"
-
-# --- 6. GŁÓWNY PANEL POJAZDU (CMS) ---
 @admin.register(Vehicle)
 class VehicleAdmin(admin.ModelAdmin):
-    list_display = ('main_image_thumbnail', 'title_display', 'price', 'year', 'is_featured', 'status', 'caretaker_display')
-    list_editable = ('is_featured', 'price', 'status')
-    list_filter = ('status', 'make', 'fuel_type', 'year', 'caretaker') # Teraz to zadziała!
-    search_fields = ('title', 'vin', 'make__name', 'model__name')
-    readonly_fields = ('slug', 'created_at', 'updated_at')
-    
-    # TUTAJ DZIEJE SIĘ MAGIA UKŁADANIA PÓL (Punkt 2 z Twojej listy)
-    fieldsets = (
-        ('Podstawowe informacje', {
-            'fields': (
-                ('make', 'model', 'generation'),
-                ('year', 'vin'),
-                ('branch', 'caretaker') # Opiekun obok Lokalizacji
-            )
-        }),
-        ('Status i Cena', {
-            'fields': (
-                ('status', 'is_featured'),
-                ('price', 'purchase_price'),
-                'invoice_type'
-            )
-        }),
-        ('Dane techniczne', { 
-            'fields': (
-                ('capacity', 'power', 'mileage'), 
-                ('fuel_type', 'gearbox', 'drive_type'),
-                'body_type'
-            )
-        }),
-        ('Wyposażenie', {
-            'description': 'Wybierz wyposażenie, klikając strzałki lub dwukrotnie na element.',
-            'fields': ('equipment',) 
-        }),
-        ('Marketing (SEO & Opis)', {
-            'fields': ('title', 'slug', 'description') 
-        }),
-        ('Zdjęcie Główne', {
-            'fields': ('main_image',)
-        }),
-    )
-    
-    # NAPRAWA WYPOSAŻENIA (Punkt 3 z Twojej listy)
-    filter_horizontal = ('equipment',) 
-    
     inlines = [VehicleImageInline]
-
-    def main_image_thumbnail(self, obj):
-        if obj.main_image:
-            return format_html('<img src="{}" style="width: 80px; height: 50px; object-fit: cover; border-radius: 4px;" />', obj.main_image.url)
-        return "Brak"
-    main_image_thumbnail.short_description = "Zdjęcie"
-
-    def title_display(self, obj):
-        return f"{obj.make} {obj.model} ({obj.year})"
-    title_display.short_description = "Pojazd"
-
-    def caretaker_display(self, obj):
-        return obj.caretaker.name if obj.caretaker else "-"
-    caretaker_display.short_description = "Opiekun"
-
-# --- 7. ZAPYTANIA KLIENTÓW (LEADY) ---
-@admin.register(Lead)
-class LeadAdmin(admin.ModelAdmin):
-    list_display = ('created_at', 'status_colored', 'first_name', 'phone', 'vehicle_link')
-    list_filter = ('status', 'created_at')
-    search_fields = ('phone', 'email', 'last_name')
-    readonly_fields = ('created_at', 'vehicle')
-
-    def status_colored(self, obj):
-        colors = {'NEW': 'green', 'CONTACTED': 'orange', 'CLOSED': 'gray'}
-        return format_html(
-            '<span style="color: {}; font-weight: bold;">{}</span>',
-            colors.get(obj.status, 'black'), obj.get_status_display()
-        )
-    status_colored.short_description = "Status"
-
-    def vehicle_link(self, obj):
-        if obj.vehicle:
-            return format_html('<a href="/admin/inventory/vehicle/{}/change/">{}</a>', obj.vehicle.id, obj.vehicle)
-        return "Pojazd usunięty"
-    vehicle_link.short_description = "Dotyczy auta"
-
-# Na samym dole admin.py lub tam gdzie inne rejestracje
-@admin.register(Caretaker)
-class CaretakerAdmin(admin.ModelAdmin):
-    list_display = ('name', 'phone', 'email', 'photo_preview')
+    list_display = ('title', 'price', 'status', 'get_caretaker_name', 'created_at')
+    list_filter = ('status', 'caretaker', 'branch', 'make')
     
-    def photo_preview(self, obj):
-        if obj.photo:
-            return format_html('<img src="{}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;" />', obj.photo.url)
-        return "-"
+    
+    
+    search_fields = ('title', 'vin', 'description')
+    readonly_fields = ('slug', 'created_at', 'updated_at')
 
-class VehicleImageInline(admin.TabularInline):
-    model = VehicleImage
-    extra = 1
+    # --- ZMIANA: Dodajemy nasz skrypt JS ---
+    class Media:
+        js = ('js/admin_dep.js',)
+
+    def get_caretaker_name(self, obj):
+        if obj.caretaker:
+            return obj.caretaker.get_full_name() or obj.caretaker.username
+        return "-"
+    get_caretaker_name.short_description = "Opiekun"
+
+    def save_model(self, request, obj, form, change):
+        if not obj.caretaker and not request.user.is_superuser:
+            obj.caretaker = request.user
+        super().save_model(request, obj, form, change)
