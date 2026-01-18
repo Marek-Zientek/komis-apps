@@ -245,3 +245,118 @@ body {
         color: $primary-blue !important;
     }
 }
+
+/* --- KALKULATOR FINANSOWY PRO --- */
+.financing-calculator {
+    transition: box-shadow 0.3s ease;
+    
+    &:hover {
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08) !important;
+    }
+
+    // Stylizacja INPUTÓW (żeby wyglądały nowocześnie)
+    .form-control {
+        box-shadow: none !important;
+        border-color: #dee2e6;
+        &:focus {
+            border-color: $primary-blue;
+            background-color: #f8fbff;
+        }
+    }
+
+    // --- STYLIZACJA SUWAKÓW (Custom Range) ---
+    .custom-range {
+        height: 8px; /* Wysokość szyny */
+        border-radius: 5px;
+        background: #e9ecef; /* Szare tło szyny (widoczne!) */
+        outline: none;
+        -webkit-appearance: none; /* Reset domyślnego wyglądu */
+        width: 100%;
+
+        /* Uchwyt suwaka (Kółko) - Chrome/Safari/Edge */
+        &::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px; /* Większe kółko */
+            height: 24px;
+            border-radius: 50%;
+            background: $primary-blue; /* Twój niebieski kolor */
+            cursor: pointer;
+            border: 4px solid #fff; /* Biała obwódka w środku */
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3); /* Cień kółka */
+            margin-top: -8px; /* Wycentrowanie względem szyny */
+            transition: transform 0.1s;
+        }
+
+        /* Szyna po której jeździ - Chrome/Safari */
+        &::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #dee2e6;
+            border-radius: 4px;
+        }
+
+        /* Efekt najechania na kółko */
+        &::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: darken($primary-blue, 10%);
+        }
+    }
+
+    // Pudełko z wynikiem
+    .result-box {
+        background: linear-gradient(to bottom, #f8f9fa, #fff);
+    }
+
+    /* --- CENA / RATA HIGHLIGHT --- */
+// .financing-calculator {
+//     // ... poprzednie style ...
+
+    
+// }
+}
+
+.price-highlight {
+    font-size: 2.5rem;      /* Bardzo duży rozmiar */
+    font-weight: 800;       /* Extra Bold - bardzo gruby */
+    color: $primary-blue;   /* Twój główny kolor */
+    letter-spacing: -1px;   /* Lekkie ściśnięcie cyfr - wygląda profesjonalniej */
+    line-height: 1.1;
+    
+    /* Opcjonalnie: Cień pod tekstem */
+    text-shadow: 1px 1px 0px rgba(0,0,0,0.1); 
+}
+
+.currency-suffix {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #6c757d; /* Szary, żeby nie odwracał uwagi od liczby */
+    margin-left: 5px;
+    vertical-align: middle;
+}
+
+/* ZABEZPIECZENIE OPISU I TABEL */
+.vehicle-description {
+    width: 100%;
+    overflow: hidden; /* Ucinamy wszystko co wystaje */
+    
+    p, div, span {
+        max-width: 100%;
+        word-wrap: break-word;
+    }
+
+    /* Zmuszamy obrazki w opisie do skalowania */
+    img {
+        max-width: 100% !important;
+        height: auto !important;
+    }
+
+    /* Zmuszamy stare tabele (np. z Otomoto) do zmieszczenia się */
+    table {
+        width: 100% !important;
+        max-width: 100% !important;
+        display: block; /* Pozwala na przewijanie tabeli jeśli trzeba */
+        overflow-x: auto;
+    }
+}

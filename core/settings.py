@@ -47,6 +47,8 @@ INSTALLED_APPS = [
     'inventory',
     'sass_processor',
     'compressor',
+
+    'django.contrib.humanize',
     
 ]
 
