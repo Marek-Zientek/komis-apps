@@ -198,3 +198,31 @@ class Lead(models.Model):
     
     def __str__(self): return f"Lead: {self.first_name} - {self.vehicle}"
     class Meta: verbose_name = "Zapytanie"; verbose_name_plural = "Zapytania (Leady)"
+
+# inventory/models.py (na samym dole)
+
+class Reservation(models.Model):
+    STATUS_CHOICES = [
+        ('NEW', 'Nowa'),
+        ('CONFIRMED', 'Potwierdzona'),
+        ('CANCELED', 'Anulowana'),
+        ('SOLD', 'Zakończona sprzedażą'),
+    ]
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name='reservations', verbose_name="Pojazd")
+    caretaker = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='reservations', verbose_name="Handlowiec")
+    client_name = models.CharField(max_length=100, verbose_name="Klient (Imię i Nazwisko)")
+    client_phone = models.CharField(max_length=20, verbose_name="Telefon Klienta")
+    notes = models.TextField(blank=True, verbose_name="Notatki")
+    valid_until = models.DateField(null=True, blank=True, verbose_name="Ważna do")
+    
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='NEW', verbose_name="Status")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Rezerwacja: {self.vehicle} ({self.client_name})"
+
+    class Meta:
+        verbose_name = "Rezerwacja"
+        verbose_name_plural = "Rezerwacje"

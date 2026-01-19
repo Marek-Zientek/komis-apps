@@ -1,17 +1,23 @@
-from django.contrib.auth.models import User
-from django.db.models import Q
-from decimal import Decimal # Do obliczeń ceny
 import os
 import datetime
+from decimal import Decimal
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
-from django.core.mail import send_mail
 from django.contrib import messages
+from django.core.paginator import Paginator
+from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
+from django.db.models import Sum, Count, Q
 from fpdf import FPDF
-from .models import Vehicle, CarMake, CarModel, FuelType, GearboxType, BodyType, Branch, Lead
+
+# 👇 TUTAJ SĄ WSZYSTKIE TWOJE MODELE (ŁĄCZNIE Z NOWYMI SŁOWNIKAMI) 👇
+from .models import (
+    Vehicle, VehicleImage, Lead, UserProfile, Branch, Reservation, 
+    CarMake, CarModel, FuelType, GearboxType, BodyType
+)
 from .forms import ContactForm, FinancingForm
+
 
 # --- 1. STRONA GŁÓWNA (Z FILTRAMI) ---
 def index(request):
@@ -546,3 +552,67 @@ def vehicle_list(request):
         'caretaker': caretaker, # Przekazujemy Usera do szablonu
     }
     return render(request, 'inventory/vehicle_list.html', context)
+
+@login_required
+def dashboard_view(request):
+    user = request.user
+    
+    # Podstawowe dane
+    vehicles = Vehicle.objects.all()
+    leads = Lead.objects.all()
+    reservations = Reservation.objects.all()
+
+    # Sprawdzamy czy to PREZES / KIEROWNIK (Wymaga grupy w Adminie!)
+    is_manager = user.groups.filter(name__in=['Prezes', 'Kierownik Salonu']).exists() or user.is_superuser
+    
+    # --- FILTROWANIE DANYCH ---
+    if not is_manager:
+        # Zwykły handlowiec widzi tylko swoje
+        vehicles = vehicles.filter(caretaker=user)
+        reservations = reservations.filter(caretaker=user)
+        # Opcjonalnie: leads = leads.filter(...) jeśli dodamy pole caretaker do Lead
+    
+    # --- STATYSTYKI OGÓLNE ---
+    on_yard_count = vehicles.filter(status='ON_YARD').count()
+    total_value = vehicles.filter(status='ON_YARD').aggregate(Sum('price'))['price__sum'] or 0
+    sold_count = vehicles.filter(status='SOLD').count()
+    new_leads_count = leads.filter(status='NEW').count()
+    recent_reservations = reservations.order_by('-created_at')[:5]
+
+    # --- RAPORT DLA PREZESA (RANKING) ---
+    sales_report = []
+    if is_manager:
+        # Pobieramy wszystkich pracowników
+        # (Filtrujemy userów, którzy mają jakąkolwiek sprzedaż lub auto, żeby nie pokazywać klientów)
+        sellers = User.objects.filter(is_staff=True)
+        
+        for seller in sellers:
+            # Policz sprzedane auta tego handlowca
+            seller_sold = Vehicle.objects.filter(caretaker=seller, status='SOLD').count()
+            # Policz obrót (suma cen sprzedanych)
+            seller_revenue = Vehicle.objects.filter(caretaker=seller, status='SOLD').aggregate(Sum('price'))['price__sum'] or 0
+            # Policz aktywne auta na placu
+            seller_yard = Vehicle.objects.filter(caretaker=seller, status='ON_YARD').count()
+            
+            sales_report.append({
+                'name': seller.get_full_name() or seller.username,
+                'sold': seller_sold,
+                'revenue': seller_revenue,
+                'yard': seller_yard,
+                'photo': seller.profile.photo.url if hasattr(seller, 'profile') and seller.profile.photo else None
+            })
+            
+        # Sortowanie wg ilości sprzedanych (malejąco)
+        sales_report.sort(key=lambda x: x['sold'], reverse=True)
+
+    context = {
+        'is_manager': is_manager,
+        'on_yard_count': on_yard_count,
+        'total_value': total_value,
+        'sold_count': sold_count,
+        'new_leads_count': new_leads_count,
+        'recent_reservations': recent_reservations,
+        'sales_report': sales_report, # Przekazujemy raport do szablonu
+    }
+    
+    return render(request, 'inventory/dashboard.html', context)

@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 from .models import *
+from .models import Reservation # Dopisz Reservation do importów na górze!
 
 # --- 1. PROFIL HANDLOWCA (INLINE) ---
 class UserProfileInline(admin.StackedInline):
@@ -69,3 +70,12 @@ class VehicleAdmin(admin.ModelAdmin):
         if not obj.caretaker and not request.user.is_superuser:
             obj.caretaker = request.user
         super().save_model(request, obj, form, change)
+
+
+
+@admin.register(Reservation)
+class ReservationAdmin(admin.ModelAdmin):
+    list_display = ('vehicle', 'client_name', 'status', 'valid_until', 'caretaker')
+    list_filter = ('status', 'caretaker', 'created_at')
+    search_fields = ('client_name', 'vehicle__title')
+    date_hierarchy = 'created_at'

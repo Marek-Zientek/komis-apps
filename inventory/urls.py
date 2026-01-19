@@ -16,6 +16,8 @@ urlpatterns = [
     
     # AJAX (ładowanie modeli)
     path('ajax/load-models/', views.load_models, name='ajax_load_models'),
+
+    path('dashboard/', views.dashboard_view, name='dashboard'),
     
     # PDFy
     path('pojazd/<slug:slug>/oferta-pdf/', views.generate_offer_pdf, name='generate_offer_pdf'),
@@ -28,4 +30,6 @@ urlpatterns = [
     path('samochody/<str:brand_name>/', views.brand_view, name='brand_view'),
 
     path('pojazdy/', views.vehicle_list, name='vehicle_list'),
+
+    
 ]
