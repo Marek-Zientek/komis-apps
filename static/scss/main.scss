@@ -6,6 +6,16 @@ body {
     font-family: $font-stack;
     background-color: $bg-gray;
     color: $text-dark;
+
+    /* Sticky Footer Fix - żeby stopka była zawsze na dole */
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    /* Rozciąga treść główną, wypychając stopkę w dół */
+    flex: 1;
 }
 
 a {
@@ -19,3 +29,21 @@ a {
 @import 'pages/vehicle-detail';
 @import 'pages/index';
 @import 'pages/contact';
+
+/* 4. DASHBOARD (Dodane style) */
+/* Efekt unoszenia kafelka po najechaniu myszką */
+.hover-scale {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease;
+    
+    &:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+        cursor: pointer;
+    }
+}
+
+/* Ładniejsze badge (statusy) w tabelach */
+.badge {
+    font-weight: 500;
+    padding: 0.5em 0.7em;
+}

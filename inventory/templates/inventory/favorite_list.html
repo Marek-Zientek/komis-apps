@@ -1,0 +1,62 @@
+{% extends 'inventory/base.html' %}
+{% load humanize %}
+
+{% block title %}Moje Ulubione - Drupeo{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="fw-bold"><i class="fas fa-heart text-danger me-2"></i>Twoje Ulubione Auta</h2>
+            <p class="text-muted">Lista pojazdów, które obserwujesz.</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {% for vehicle in vehicles %}
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 hover-scale">
+                <div class="position-relative">
+                    {% if vehicle.main_image %}
+                        <img src="{{ vehicle.main_image.url }}" class="card-img-top" alt="{{ vehicle.title }}" style="height: 200px; object-fit: cover;">
+                    {% else %}
+                        <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-camera fa-2x opacity-50"></i>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="position-absolute bottom-0 end-0 bg-primary text-white px-3 py-1 fw-bold rounded-start mb-2">
+                        {{ vehicle.price|intcomma }} PLN
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-truncate">{{ vehicle.title }}</h5>
+                    <div class="small text-muted mb-3">
+                        {{ vehicle.year }} • {{ vehicle.mileage|intcomma }} km • {{ vehicle.get_fuel_type_display }}
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'vehicle_detail' vehicle.slug %}" class="btn btn-outline-primary btn-sm">
+                            Zobacz ofertę
+                        </a>
+                        <a href="{% url 'toggle_favorite' vehicle.slug %}" class="btn btn-sm btn-light text-danger">
+                            <i class="fas fa-trash-alt me-1"></i> Usuń z listy
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <div class="mb-3">
+                <i class="far fa-heart fa-4x text-muted opacity-25"></i>
+            </div>
+            <h4>Twoja lista jest pusta</h4>
+            <p class="text-muted">Przeglądaj oferty i kliknij serduszko, aby dodać auto do obserwowanych.</p>
+            <a href="{% url 'search' %}" class="btn btn-primary mt-3">Przeglądaj Oferty</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

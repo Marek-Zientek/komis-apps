@@ -1,0 +1,43 @@
+<footer class="bg-dark text-white pt-5 pb-3 mt-auto">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <h5 class="fw-bold text-primary mb-3">DRUPEO.PL</h5>
+                <p class="small text-white-50">
+                    Jesteśmy liderem sprzedaży aut używanych z gwarancją. 
+                    Sprawdzona historia, pewny stan techniczny i bezpieczna transakcja.
+                </p>
+                <div class="d-flex gap-3 mt-3">
+                    <a href="#" class="text-white-50 hover-text-white"><i class="fab fa-facebook fa-lg"></i></a>
+                    <a href="#" class="text-white-50 hover-text-white"><i class="fab fa-instagram fa-lg"></i></a>
+                    <a href="#" class="text-white-50 hover-text-white"><i class="fab fa-youtube fa-lg"></i></a>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <h6 class="fw-bold mb-3">Nawigacja</h6>
+                <ul class="list-unstyled small space-y-2">
+                    <li><a href="{% url 'index' %}" class="text-white-50 text-decoration-none">Strona główna</a></li>
+                    <li><a href="{% url 'search' %}" class="text-white-50 text-decoration-none">Oferta aut</a></li>
+                    <li><a href="{% url 'financing' %}" class="text-white-50 text-decoration-none">Finansowanie</a></li>
+                    <li><a href="{% url 'contact' %}" class="text-white-50 text-decoration-none">Kontakt</a></li>
+                </ul>
+            </div>
+
+            <div class="col-md-4">
+                <h6 class="fw-bold mb-3">Kontakt</h6>
+                <ul class="list-unstyled small text-white-50">
+                    <li class="mb-2"><i class="fas fa-map-marker-alt me-2 text-primary"></i> Główna 15, Oleśnica</li>
+                    <li class="mb-2"><i class="fas fa-phone me-2 text-primary"></i> +48 519 022 421</li>
+                    <li class="mb-2"><i class="fas fa-envelope me-2 text-primary"></i> kontakt@drupeo.pl</li>
+                </ul>
+            </div>
+        </div>
+
+        <hr class="border-secondary my-4">
+        
+        <div class="text-center small text-white-50">
+            &copy; {% now "Y" %} Drupeo Komis. Wszelkie prawa zastrzeżone.
+        </div>
+    </div>
+</footer>

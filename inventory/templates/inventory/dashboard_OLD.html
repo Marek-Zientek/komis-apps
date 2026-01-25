@@ -1,0 +1,239 @@
+{% extends 'inventory/base.html' %}
+{% load humanize %}
+
+{% block title %}Panel Zarządzania - Komis{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-0">
+                <i class="fas fa-tachometer-alt text-primary me-2"></i>Dashboard
+            </h1>
+            <p class="text-muted">
+                Zalogowany jako: <strong>{{ user.get_full_name|default:user.username }}</strong> 
+                {% if is_manager %}
+                    <span class="badge bg-danger ms-2">ZARZĄD</span>
+                {% else %}
+                    <span class="badge bg-success ms-2">HANDLOWIEC</span>
+                {% endif %}
+            </p>
+        </div>
+        <div>
+            {% if is_manager %}
+                <a href="{% url 'export_sales_excel' %}" class="btn btn-success me-2">
+                    <i class="fas fa-file-excel me-2"></i>Pobierz Raport (XLSX)
+                </a>
+            {% endif %}
+            
+            <a href="{% url 'admin:index' %}" class="btn btn-outline-dark">
+                <i class="fas fa-cogs me-2"></i>Panel Administratora
+            </a>
+        </div>
+    </div>
+
+    {% if is_manager %}
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <div class="card shadow border-0 bg-primary text-white h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-uppercase opacity-75 fw-bold small">Całkowity Przychód</div>
+                                <div class="h2 mb-0 fw-bold">{{ total_revenue|default:"0"|intcomma }} PLN</div>
+                            </div>
+                            <i class="fas fa-wallet fa-2x opacity-50"></i>
+                        </div>
+                        <small class="opacity-75">Suma cen sprzedanych aut</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card shadow border-0 bg-danger text-white h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-uppercase opacity-75 fw-bold small">Koszty (Zakup + Naprawy)</div>
+                                <div class="h2 mb-0 fw-bold">{{ total_cost|default:"0"|intcomma }} PLN</div>
+                            </div>
+                            <i class="fas fa-tools fa-2x opacity-50"></i>
+                        </div>
+                        <small class="opacity-75">Ile wydaliśmy na auta</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow border-0 bg-success text-white h-100 position-relative overflow-hidden">
+                    <div style="position: absolute; right: -20px; top: -20px; width: 100px; height: 100px; background: rgba(255,255,255,0.1); border-radius: 50%;"></div>
+                    <div class="card-body position-relative">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-uppercase opacity-75 fw-bold small">Czysty Zysk (Marża)</div>
+                                <div class="h1 mb-0 fw-bold">{{ total_profit|default:"0"|intcomma }} PLN</div>
+                            </div>
+                            <i class="fas fa-chart-line fa-3x opacity-50"></i>
+                        </div>
+                        <small class="opacity-75">To zostaje w kieszeni 🚀</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <hr class="my-5">
+
+    {% else %}
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 h-100 border-start border-4 border-primary">
+                    <div class="card-body">
+                        <div class="text-muted small text-uppercase fw-bold mb-1">Wartość Placu</div>
+                        <div class="h3 fw-bold text-dark mb-0">{{ total_revenue|default:"0"|intcomma }} PLN</div>
+                        <small class="text-muted">Łączna cena aut "Na placu"</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100 border-start border-4 border-info">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold mb-1">Dostępne Auta</div>
+                    <div class="h3 fw-bold text-dark mb-0">{{ on_yard_count|default:"0" }}</div>
+                    <small class="text-muted">Pojazdy gotowe do sprzedaży</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100 border-start border-4 border-success">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold mb-1">Sprzedane</div>
+                    <div class="h3 fw-bold text-dark mb-0">{{ sold_count|default:"0" }}</div>
+                    <small class="text-muted">Zakończone transakcje</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <a href="{% url 'lead_list' %}" class="text-decoration-none">
+                <div class="card shadow-sm border-0 h-100 border-start border-4 border-warning cursor-pointer hover-scale">
+                    <div class="card-body">
+                        <div class="text-muted small text-uppercase fw-bold mb-1">Nowe Zapytania</div>
+                        <div class="h3 fw-bold text-dark mb-0">{{ new_leads_count|default:"0" }}</div>
+                        <small class="text-muted">Kliknij, aby obsłużyć</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mt-5">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">Ostatnie Rezerwacje</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Klient</th>
+                            <th>Pojazd</th>
+                            <th>Status</th>
+                            <th>Ważna do</th>
+                            <th>Opiekun</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in recent_reservations %}
+                        <tr>
+                            <td class="ps-4 fw-bold">{{ res.client_name }}</td>
+                            <td>{{ res.vehicle.title }}</td>
+                            <td>
+                                {% if res.status == 'NEW' %}<span class="badge bg-primary">Nowa</span>
+                                {% elif res.status == 'CONFIRMED' %}<span class="badge bg-warning text-dark">Potwierdzona</span>
+                                {% elif res.status == 'SOLD' %}<span class="badge bg-success">Sprzedano</span>
+                                {% else %}<span class="badge bg-secondary">Anulowana</span>{% endif %}
+                            </td>
+                            <td>{{ res.valid_until|default:"-" }}</td>
+                            <td>
+                                {% if res.caretaker %}
+                                    {% if res.caretaker.profile.photo %}
+                                        <img src="{{ res.caretaker.profile.photo.url }}" class="rounded-circle me-1" style="width: 25px; height: 25px; object-fit: cover;">
+                                    {% endif %}
+                                    {{ res.caretaker.get_full_name|default:res.caretaker.username }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">Brak aktywnych rezerwacji.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% if is_manager %}
+    <div class="card shadow-sm border-0 mt-5">
+        <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold"><i class="fas fa-trophy text-warning me-2"></i>Ranking Handlowców</h5>
+            <span class="badge bg-warning text-dark">Dostęp Zarząd</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Handlowiec</th>
+                            <th class="text-center">Sprzedane Auta</th>
+                            <th class="text-end">Wygenerowany Obrót</th>
+                            <th class="text-center">Auta na Placu</th>
+                            <th class="text-center">Efektywność</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in sales_report %}
+                        <tr>
+                            <td class="ps-4 fw-bold">
+                                {% if report.photo %}
+                                    <img src="{{ report.photo }}" class="rounded-circle me-2" style="width: 35px; height: 35px; object-fit: cover;">
+                                {% else %}
+                                    <div class="d-inline-block rounded-circle bg-secondary text-white text-center me-2" style="width: 35px; height: 35px; line-height: 35px;">
+                                        {{ report.name|slice:":1" }}
+                                    </div>
+                                {% endif %}
+                                {{ report.name }}
+                            </td>
+                            <td class="text-center fs-5 fw-bold text-success">{{ report.sold }}</td>
+                            <td class="text-end fw-bold">{{ report.revenue|default:"0"|intcomma }} PLN</td>
+                            <td class="text-center">{{ report.yard }}</td>
+                            <td class="text-center">
+                                {% widthratio report.sold report.sold|add:report.yard 100 as ratio %}
+                                <div class="progress" style="height: 5px;">
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ ratio|default:'0' }}%"></div>
+                                </div>
+                                <small class="text-muted" style="font-size: 0.7rem;">{{ ratio|default:'0' }}% skuteczności</small>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3">Brak danych sprzedażowych.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

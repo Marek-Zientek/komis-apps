@@ -1,175 +1,171 @@
 {% extends 'inventory/base.html' %}
+{% load static %}
 {% load humanize %}
 
-{% block title %}Panel Zarządzania - Komis{% endblock %}
+{% block title %}Panel Zarządu - {{ block.super }}{% endblock %}
 
 {% block content %}
-<div class="container py-5">
-    
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="fw-bold mb-0">
-                <i class="fas fa-tachometer-alt text-primary me-2"></i>Dashboard
-            </h1>
-            <p class="text-muted">
-                Zalogowany jako: <strong>{{ user.get_full_name|default:user.username }}</strong> 
-                {% if is_manager %}
-                    <span class="badge bg-danger ms-2">ZARZĄD</span>
-                {% else %}
-                    <span class="badge bg-success ms-2">HANDLOWIEC</span>
-                {% endif %}
-            </p>
-        </div>
-        <div>
-            <a href="{% url 'admin:index' %}" class="btn btn-outline-dark">
-                <i class="fas fa-cogs me-2"></i>Panel Administratora
-            </a>
-        </div>
-    </div>
 
-    <div class="row g-4 mb-5">
+<div class="bg-light min-vh-100 dashboard-container">
+    <div class="container">
         
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 h-100 border-start border-4 border-primary">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase fw-bold mb-1">Wartość Placu</div>
-                    <div class="h3 fw-bold text-dark mb-0">{{ total_value|intcomma }} PLN</div>
-                    <small class="text-muted">Łączna cena aut "Na placu"</small>
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <div>
+                <h2 class="fw-bold text-dark mb-1">Panel Zarządu</h2>
+                <p class="text-muted mb-0">Przegląd wyników finansowych i operacyjnych.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'export_sales_excel' %}" class="btn btn-white border shadow-sm fw-bold text-dark text-decoration-none">
+                    <i class="fas fa-file-excel me-2 text-success"></i> Raport Sprzedaży (XLSX)
+                </a>
+                <a href="/admin/inventory/vehicle/add/" class="btn btn-primary fw-bold"><i class="fas fa-plus me-2"></i>Dodaj Auto</a>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="stat-icon-box stat-icon-primary">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up me-1"></i>12.5%</span>
+                    </div>
+                    <div class="stat-value">{{ total_profit|floatformat:0|intcomma }} zł</div>
+                    <div class="stat-label">Szacowany Zysk (Marża)</div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="stat-icon-box stat-icon-success">
+                            <i class="fas fa-car-side"></i>
+                        </div>
+                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up me-1"></i>+2</span>
+                    </div>
+                    <div class="stat-value">{{ sold_count }}</div>
+                    <div class="stat-label">Sprzedanych Pojazdów</div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="stat-icon-box stat-icon-warning">
+                            <i class="fas fa-warehouse"></i>
+                        </div>
+                        <span class="text-muted small">Stan magazynowy</span>
+                    </div>
+                    <div class="stat-value">{{ cars_on_yard }}</div>
+                    <div class="stat-label">Dostępnych na placu</div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="stat-icon-box stat-icon-purple">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                        <span class="text-muted small">Wartość zakupu</span>
+                    </div>
+                    <div class="stat-value" style="font-size: 1.5rem;">{{ total_investment|floatformat:0|intcomma }} zł</div>
+                    <div class="stat-label">Zainwestowany Kapitał</div>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 h-100 border-start border-4 border-info">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase fw-bold mb-1">Dostępne Auta</div>
-                    <div class="h3 fw-bold text-dark mb-0">{{ on_yard_count }}</div>
-                    <small class="text-muted">Pojazdy gotowe do sprzedaży</small>
+        <div class="row g-4">
+            
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                    <div class="card-header bg-white border-0 py-3 px-4 d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0">Ostatnie Transakcje</h5>
+                        <a href="#" class="btn btn-sm btn-light text-primary fw-bold">Zobacz wszystkie</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-modern mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Pojazd</th>
+                                    <th>Data Sprzedaży</th>
+                                    <th>Cena Sprzedaży</th>
+                                    <th>Zysk</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for car in recent_sold %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-light rounded p-1 me-2" style="width: 40px; height: 40px;">
+                                                {% if car.main_image %}
+                                                    <img src="{{ car.main_image.url }}" class="w-100 h-100 object-fit-cover rounded">
+                                                {% else %}
+                                                    <i class="fas fa-car text-muted"></i>
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-dark">{{ car.make.name }} {{ car.model.name }}</div>
+                                                <div class="small text-muted">{{ car.year }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ car.updated_at|date:"d.m.Y" }}</td>
+                                    <td class="fw-bold">{{ car.price|floatformat:0 }} zł</td>
+                                    <td class="text-success fw-bold">+{{ car.margin|floatformat:0 }} zł</td>
+                                    <td><span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill">Sprzedany</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">Brak ostatnich transakcji.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 h-100 border-start border-4 border-success">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase fw-bold mb-1">Sprzedane</div>
-                    <div class="h3 fw-bold text-dark mb-0">{{ sold_count }}</div>
-                    <small class="text-muted">Zakończone transakcje</small>
-                </div>
-            </div>
-        </div>
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-header bg-white border-0 py-3 px-4">
+                        <h5 class="fw-bold mb-0">Struktura Magazynu</h5>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                        
+                        <div class="position-relative d-flex align-items-center justify-content-center mb-4" 
+                             style="width: 200px; height: 200px; border-radius: 50%; background: conic-gradient(#2563eb {{ yard_percent }}%, #f1f5f9 0);">
+                            <div class="bg-white rounded-circle d-flex flex-column align-items-center justify-content-center" 
+                                 style="width: 160px; height: 160px;">
+                                <span class="h1 fw-bold mb-0">{{ cars_on_yard }}</span>
+                                <span class="text-muted small text-uppercase fw-bold">Aut na placu</span>
+                            </div>
+                        </div>
 
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 h-100 border-start border-4 border-warning">
-                <div class="card-body">
-                    <div class="text-muted small text-uppercase fw-bold mb-1">Nowe Zapytania</div>
-                    <div class="h3 fw-bold text-dark mb-0">{{ new_leads_count }}</div>
-                    <small class="text-muted">Klienci oczekujący na kontakt</small>
+                        <div class="w-100 px-3">
+                            <div class="d-flex justify-content-between mb-2 small fw-bold">
+                                <span><span class="badge bg-primary me-2"> </span>Dostępne</span>
+                                <span>{{ cars_on_yard }} szt.</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small fw-bold">
+                                <span><span class="badge bg-warning text-dark me-2"> </span>Rezerwacje</span>
+                                <span>{{ reserved_count }} szt.</span>
+                            </div>
+                            <div class="d-flex justify-content-between small fw-bold">
+                                <span><span class="badge bg-success me-2"> </span>Sprzedane</span>
+                                <span>{{ sold_count }} szt.</span>
+                            </div>
+                        </div>
+
+                    </div>
                 </div>
             </div>
+
         </div>
     </div>
-
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3">
-            <h5 class="mb-0 fw-bold">Ostatnie Rezerwacje</h5>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="bg-light">
-                        <tr>
-                            <th class="ps-4">Klient</th>
-                            <th>Pojazd</th>
-                            <th>Status</th>
-                            <th>Ważna do</th>
-                            <th>Opiekun</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for res in recent_reservations %}
-                        <tr>
-                            <td class="ps-4 fw-bold">{{ res.client_name }}</td>
-                            <td>{{ res.vehicle.title }}</td>
-                            <td>
-                                {% if res.status == 'NEW' %}<span class="badge bg-primary">Nowa</span>
-                                {% elif res.status == 'CONFIRMED' %}<span class="badge bg-warning text-dark">Potwierdzona</span>
-                                {% elif res.status == 'SOLD' %}<span class="badge bg-success">Sprzedano</span>
-                                {% else %}<span class="badge bg-secondary">Anulowana</span>{% endif %}
-                            </td>
-                            <td>{{ res.valid_until|default:"-" }}</td>
-                            <td>
-                                {% if res.caretaker %}
-                                    <img src="{{ res.caretaker.profile.photo.url|default:'#' }}" class="rounded-circle me-1" style="width: 25px; height: 25px;">
-                                    {{ res.caretaker.get_full_name }}
-                                {% else %}
-                                    -
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">Brak aktywnych rezerwacji.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
 </div>
-{% if is_manager %}
-    <div class="card shadow-sm border-0 mt-5">
-        <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-bold"><i class="fas fa-trophy text-warning me-2"></i>Ranking Handlowców</h5>
-            <span class="badge bg-warning text-dark">Dostęp Zarząd</span>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-striped align-middle mb-0">
-                    <thead class="bg-light">
-                        <tr>
-                            <th class="ps-4">Handlowiec</th>
-                            <th class="text-center">Sprzedane Auta</th>
-                            <th class="text-end">Wygenerowany Obrót</th>
-                            <th class="text-center">Auta na Placu</th>
-                            <th class="text-center">Efektywność</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for report in sales_report %}
-                        <tr>
-                            <td class="ps-4 fw-bold">
-                                {% if report.photo %}
-                                    <img src="{{ report.photo }}" class="rounded-circle me-2" style="width: 35px; height: 35px; object-fit: cover;">
-                                {% else %}
-                                    <div class="d-inline-block rounded-circle bg-secondary text-white text-center me-2" style="width: 35px; height: 35px; line-height: 35px;">
-                                        {{ report.name|slice:":1" }}
-                                    </div>
-                                {% endif %}
-                                {{ report.name }}
-                            </td>
-                            <td class="text-center fs-5 fw-bold text-success">{{ report.sold }}</td>
-                            <td class="text-end fw-bold">{{ report.revenue|intcomma }} PLN</td>
-                            <td class="text-center">{{ report.yard }}</td>
-                            <td class="text-center">
-                                {% widthratio report.sold report.sold|add:report.yard 100 as ratio %}
-                                <div class="progress" style="height: 5px;">
-                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ ratio|default:'0' }}%"></div>
-                                </div>
-                                <small class="text-muted" style="font-size: 0.7rem;">{{ ratio|default:'0' }}% skuteczności</small>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="5" class="text-center py-3">Brak danych sprzedażowych.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    {% endif %}
+
 {% endblock %}

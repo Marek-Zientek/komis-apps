@@ -1,0 +1,395 @@
+/* --- ZMIENNE KOLORYSTYCZNE (Na podstawie Twoich PNG) --- */
+:root {
+    --primary-blue: #2563eb;       /* Ten jasny niebieski z przycisków */
+    --primary-hover: #1d4ed8;
+    --dark-bg: #0f172a;            /* Ciemny granat z nagłówka */
+    --body-bg: #f8fafc;            /* Bardzo jasny szary tła */
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+body {
+    background-color: var(--body-bg);
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-main);
+}
+
+/* --- NOWOCZESNE PRZYCISKI --- */
+.btn-drupeo {
+    background-color: var(--primary-blue);
+    color: white;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    border: none;
+    transition: all 0.2s;
+}
+
+.btn-drupeo:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-1px);
+    color: white;
+}
+
+.btn-drupeo-outline {
+    background-color: white;
+    color: var(--text-main);
+    border: 1px solid #e2e8f0;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.btn-drupeo-outline:hover {
+    border-color: var(--primary-blue);
+    color: var(--primary-blue);
+    background-color: #eff6ff;
+}
+
+/* --- KARTY POJAZDÓW (Wzorowane na screenie) --- */
+.vehicle-card {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.vehicle-card:hover {
+    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+    transform: translateY(-4px);
+    border-color: transparent;
+}
+
+.vehicle-img-container {
+    height: 200px;
+    overflow: hidden;
+    position: relative;
+}
+
+.vehicle-img-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.badge-certified {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: white;
+    color: var(--text-main);
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.btn-favorite {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(255,255,255,0.9);
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ef4444;
+    cursor: pointer;
+    border: none;
+}
+
+/* --- HERO SECTION --- */
+.hero-section {
+    background-color: white;
+    padding: 80px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.hero-tag {
+    background-color: #dbeafe;
+    color: var(--primary-blue);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    display: inline-block;
+    margin-bottom: 20px;
+}
+
+/* --- NAGŁÓWEK --- */
+.navbar-drupeo {
+    background-color: var(--dark-bg);
+    padding: 16px 0;
+}
+
+.navbar-drupeo .nav-link {
+    color: #94a3b8;
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+.navbar-drupeo .nav-link:hover, .navbar-drupeo .nav-link.active {
+    color: white;
+}
+
+/* --- STRONA SZCZEGÓŁÓW (DETAIL PAGE) --- */
+
+/* Galeria */
+.detail-gallery-main {
+    height: 500px;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #f1f5f9;
+    border: 1px solid #e2e8f0;
+}
+
+.detail-gallery-main img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Zdjęcie wypełnia ramkę */
+}
+
+.detail-thumb {
+    height: 80px;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+    border: 1px solid transparent;
+}
+
+.detail-thumb:hover, .detail-thumb.active {
+    opacity: 1;
+    border-color: var(--primary-blue);
+}
+
+/* Sekcja Specyfikacji (Ikony) */
+.spec-box {
+    background-color: #f8fafc;
+    border-radius: 8px;
+    padding: 15px;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border: 1px solid #e2e8f0;
+}
+
+.spec-icon-wrapper {
+    width: 40px;
+    height: 40px;
+    background-color: #dbeafe; /* Jasny niebieski tła ikony */
+    color: var(--primary-blue);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+/* Prawa kolumna - Karta Ceny (Sticky) */
+.price-card {
+    position: sticky;
+    top: 100px; /* Zostawia odstęp od góry przy przewijaniu */
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: var(--card-shadow);
+}
+
+.price-big {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -1px;
+}
+
+.dealer-mini-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-top: 20px;
+}
+
+
+/* --- DASHBOARD / PANEL ZARZĄDU --- */
+
+.dashboard-container {
+    padding-top: 2rem;
+    padding-bottom: 4rem;
+}
+
+/* Kafelki Statystyk (KPI) */
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    height: 100%;
+    transition: transform 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+}
+
+.stat-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    margin-bottom: 16px;
+}
+
+.stat-icon-primary { background-color: #dbeafe; color: #2563eb; }
+.stat-icon-success { background-color: #dcfce7; color: #16a34a; }
+.stat-icon-warning { background-color: #fef9c3; color: #ca8a04; }
+.stat-icon-purple  { background-color: #f3e8ff; color: #9333ea; }
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+    margin-bottom: 4px;
+}
+
+.stat-label {
+    color: #64748b;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.stat-trend {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    display: inline-block;
+}
+.trend-up { background-color: #dcfce7; color: #166534; }
+.trend-down { background-color: #fee2e2; color: #991b1b; }
+
+/* Sekcje Wykresów i Tabel */
+.dashboard-section-title {
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 1.5rem;
+}
+
+.table-modern thead th {
+    background-color: #f8fafc;
+    color: #64748b;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    border-bottom: 2px solid #e2e8f0;
+    padding: 12px 16px;
+}
+
+.table-modern td {
+    padding: 16px;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    font-weight: 500;
+}
+
+/* --- LISTA OFERT (VEHICLE LIST) --- */
+
+/* Panel Boczny (Filtry) */
+.filter-card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    position: sticky; /* Przyklejenie do góry */
+    top: 20px;
+    z-index: 5;
+}
+
+.filter-title {
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.filter-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+}
+
+/* Ulepszenie pól formularza w filtrach */
+.form-select-filter, .form-control-filter {
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    width: 100%;
+    margin-bottom: 15px;
+    transition: all 0.2s;
+}
+
+.form-select-filter:focus, .form-control-filter:focus {
+    background-color: white;
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    outline: none;
+}
+
+/* --- HOVER EFFECT --- */
+
+/* Ustal sztywną wysokość, żeby zdjęcia się pokrywały */
+.vehicle-img-container {
+    height: 220px; 
+    position: relative;
+    background-color: #f1f5f9;
+}
+
+/* Główne zdjęcie */
+.vehicle-img-main {
+    object-fit: cover;
+    display: block;
+}
+
+/* Zdjęcie z galerii (Hover) */
+.vehicle-img-hover {
+    object-fit: cover;
+    opacity: 0; /* Ukryte */
+    transition: opacity 0.3s ease-in-out;
+    z-index: 10;
+    background-color: white; /* Żeby główne nie prześwitywało */
+}
+
+/* Magia: Po najechaniu na kartę, pokaż zdjęcie hover */
+.vehicle-card:hover .vehicle-img-hover {
+    opacity: 1;
+}

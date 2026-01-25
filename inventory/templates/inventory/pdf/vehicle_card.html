@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Oferta {{ vehicle.title }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1cm;
+            @frame footer_frame {           /* Stopka */
+                -pdf-frame-content: footerContent;
+                bottom: 1cm;
+                margin-left: 1cm;
+                margin-right: 1cm;
+                height: 3cm;
+            }
+        }
+        body { font-family: Helvetica, sans-serif; color: #333; font-size: 12pt; }
+        
+        /* Układ tabelaryczny zamiast Flexboxa */
+        table { width: 100%; border-collapse: collapse; }
+        td { vertical-align: top; }
+
+        .header-table td { border-bottom: 2px solid #E74C3C; padding-bottom: 10px; margin-bottom: 20px; }
+        .company-name { font-size: 24pt; font-weight: bold; color: #2C3E50; }
+        
+        h1 { font-size: 20pt; font-weight: bold; color: #000; margin-top: 20px; }
+        
+        .main-image { width: 100%; height: auto; border: 1px solid #ddd; margin-bottom: 20px; }
+        
+        .price-box {
+            background-color: #E74C3C; color: white;
+            font-size: 22pt; font-weight: bold;
+            padding: 10px; text-align: center;
+            border-radius: 5px; margin-bottom: 20px;
+        }
+
+        .specs-table td { 
+            border-bottom: 1px solid #ddd; 
+            padding: 6px; 
+            font-size: 12pt; 
+        }
+        .label { font-weight: bold; color: #555; width: 40%; }
+
+        .desc-box { font-size: 10pt; color: #444; text-align: justify; margin-top: 20px; line-height: 1.4; }
+
+        /* Stopka */
+        #footerContent { font-size: 10pt; color: #666; border-top: 1px solid #ccc; padding-top: 10px; }
+        .qr-img { width: 100px; height: 100px; }
+        .phone { color: #E74C3C; font-size: 14pt; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <table class="header-table">
+        <tr>
+            <td class="company-name">DRUPEO KOMIS</td>
+            <td align="right" valign="bottom" style="color: #666; font-size: 10pt;">
+                Data oferty: {% now "d.m.Y" %}
+            </td>
+        </tr>
+    </table>
+
+    <h1>{{ vehicle.title }}</h1>
+
+    {% if vehicle.main_image %}
+        <div style="text-align: center;">
+            <img src="{{ vehicle.main_image.url }}" class="main-image">
+        </div>
+    {% endif %}
+
+    <div class="price-box">
+        {{ vehicle.price }} PLN
+    </div>
+
+    <table class="specs-table">
+        <tr><td class="label">Rok produkcji</td><td>{{ vehicle.year|default:"-" }}</td></tr>
+        <tr><td class="label">Przebieg</td><td>{{ vehicle.mileage }} km</td></tr>
+        <tr><td class="label">Silnik</td><td>{{ vehicle.capacity }} cm3 / {{ vehicle.power }} KM</td></tr>
+        <tr><td class="label">Paliwo</td><td>{{ vehicle.fuel_type|default:"-" }}</td></tr>
+        <tr><td class="label">Skrzynia biegów</td><td>{{ vehicle.gearbox|default:"-" }}</td></tr>
+        <tr><td class="label">VIN</td><td>{{ vehicle.vin }}</td></tr>
+    </table>
+
+    <h3>Opis pojazdu</h3>
+    <div class="desc-box">
+        {{ vehicle.description|striptags|truncatewords:150 }}
+    </div>
+
+    <div id="footerContent">
+        <table>
+            <tr>
+                <td width="70%">
+                    <div style="font-size: 9pt; text-transform: uppercase;">Opiekun oferty:</div>
+                    <div style="font-size: 12pt; font-weight: bold;">
+                        {% if vehicle.caretaker %}
+                            {{ vehicle.caretaker.get_full_name|default:vehicle.caretaker.username }}
+                        {% else %}
+                            Biuro Obsługi Klienta
+                        {% endif %}
+                    </div>
+                    <div class="phone">
+                        {% if vehicle.caretaker.userprofile.phone_number %}
+                            {{ vehicle.caretaker.userprofile.phone_number }}
+                        {% else %}
+                            +48 123 456 789
+                        {% endif %}
+                    </div>
+                    <div>{{ vehicle.caretaker.email }}</div>
+                </td>
+                
+                <td width="30%" align="right">
+                    <img src="data:image/png;base64,{{ qr_code }}" class="qr-img"><br>
+                    <span style="font-size: 8pt;">Zeskanuj ofertę</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+</body>
+</html>

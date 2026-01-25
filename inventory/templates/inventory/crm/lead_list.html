@@ -1,0 +1,124 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Skrzynka Odbiorcza - {{ block.super }}{% endblock %}
+
+{% block content %}
+
+<div class="bg-light min-vh-100 pb-5">
+    
+    <div class="crm-header shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="fw-bold mb-1 text-dark"><i class="fas fa-inbox me-2 text-primary"></i>Zapytania Klientów</h2>
+                <p class="text-muted mb-0">Zarządzaj wiadomościami z formularzy kontaktowych.</p>
+            </div>
+            <div>
+                <span class="badge bg-primary fs-6 rounded-pill px-3 py-2">{{ page_obj.paginator.count }} Wiadomości</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            
+            <div class="card-header bg-white border-bottom py-3 px-4">
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-dark fw-bold rounded-pill px-3">Wszystkie</button>
+                    <button class="btn btn-sm btn-light text-muted fw-bold rounded-pill px-3 border">Nowe</button>
+                    <button class="btn btn-sm btn-light text-muted fw-bold rounded-pill px-3 border">W toku</button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table mb-0 table-hover align-middle">
+                    <thead class="bg-light text-muted small text-uppercase">
+                        <tr>
+                            <th class="ps-4 py-3">Status</th>
+                            <th class="py-3">Klient</th>
+                            <th class="py-3">Pojazd</th>
+                            <th class="py-3">Data</th>
+                            <th class="py-3 text-end pe-4">Akcja</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lead in page_obj %}
+                        <tr class="crm-row {% if lead.status == 'NEW' %}status-new{% endif %}" style="cursor: pointer;" onclick="window.location='{% url 'lead_detail' lead.pk %}'">
+                            
+                            <td class="ps-4">
+                                {% if lead.status == 'NEW' %}
+                                    <span class="badge-status bg-status-new">NOWY</span>
+                                {% elif lead.status == 'CONTACTED' %}
+                                    <span class="badge-status bg-status-contacted">W TOKU</span>
+                                {% elif lead.status == 'SOLD' %}
+                                    <span class="badge-status bg-status-sold">SPRZEDANY</span>
+                                {% else %}
+                                    <span class="badge-status bg-status-closed">ZAMKNIĘTY</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3 text-secondary" style="width: 40px; height: 40px;">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">{{ lead.first_name }} {{ lead.last_name }}</div>
+                                        <div class="text-muted small">{{ lead.phone }}</div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td>
+                                {% if lead.vehicle %}
+                                    <span class="fw-bold text-dark">{{ lead.vehicle.make.name }} {{ lead.vehicle.model.name }}</span>
+                                    <br>
+                                    <small class="text-muted">{{ lead.vehicle.year }} • {{ lead.vehicle.price|floatformat:0 }} PLN</small>
+                                {% else %}
+                                    <span class="text-muted fst-italic">Pojazd usunięty</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-muted small">
+                                <i class="far fa-clock me-1"></i> {{ lead.created_at|date:"d.m.Y H:i" }}
+                            </td>
+
+                            <td class="text-end pe-4">
+                                <a href="{% url 'lead_detail' lead.pk %}" class="btn btn-sm btn-outline-primary rounded-circle" style="width: 32px; height: 32px; padding: 0;">
+                                    <i class="fas fa-chevron-right" style="line-height: 30px;"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="fas fa-inbox fa-3x mb-3 text-light-emphasis"></i>
+                                <p>Skrzynka jest pusta. Dobra robota!</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if page_obj.has_other_pages %}
+            <div class="card-footer bg-white border-top py-3">
+                <nav>
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Poprzednia</a></li>
+                        {% endif %}
+                        <li class="page-item disabled"><span class="page-link">Strona {{ page_obj.number }} z {{ page_obj.paginator.num_pages }}</span></li>
+                        {% if page_obj.has_next %}
+                            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Następna</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

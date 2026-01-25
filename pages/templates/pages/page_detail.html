@@ -1,0 +1,40 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}{{ page.title }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+
+<div class="bg-light py-5 border-bottom">
+    <div class="container text-center">
+        <h1 class="fw-bold display-5 text-dark mb-0">{{ page.title }}</h1>
+        <div class="text-muted small mt-2">Ostatnia aktualizacja: {{ page.updated_at|date:"d.m.Y" }}</div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+                <div class="typography-content">
+                    {{ page.content|safe }}
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <a href="{% url 'index' %}" class="btn btn-link text-muted text-decoration-none">
+                    <i class="fas fa-arrow-left me-2"></i> Wróć na stronę główną
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .typography-content h2 { font-weight: 700; margin-top: 1.5em; margin-bottom: 0.5em; font-size: 1.75rem; }
+    .typography-content h3 { font-weight: 600; margin-top: 1.2em; margin-bottom: 0.5em; font-size: 1.4rem; }
+    .typography-content p { line-height: 1.8; color: #475569; margin-bottom: 1.2em; font-size: 1.05rem; }
+    .typography-content ul { padding-left: 20px; margin-bottom: 1.5em; }
+    .typography-content li { margin-bottom: 0.5em; color: #475569; }
+</style>
+
+{% endblock %}

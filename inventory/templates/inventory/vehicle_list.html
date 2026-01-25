@@ -1,63 +1,155 @@
 {% extends 'inventory/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Nasza Oferta - {{ block.super }}{% endblock %}
 
 {% block content %}
-<div class="container py-4">
 
-    {% if caretaker %}
-    <div class="card mb-4 border-0 shadow-sm bg-light">
-        <div class="card-body d-flex align-items-center">
-            <div class="me-3">
-                {% if caretaker.profile.photo %}
-                    <img src="{{ caretaker.profile.photo.url }}" class="rounded-circle border border-3 border-white shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
-                {% else %}
-                    <div class="rounded-circle bg-white d-flex align-items-center justify-content-center border shadow-sm" style="width: 80px; height: 80px;">
-                        <i class="fas fa-user fa-2x text-muted"></i>
-                    </div>
-                {% endif %}
+<div class="bg-dark text-white py-5 mb-5" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="fw-bold display-5 mb-2">Nasza Oferta</h1>
+                <p class="text-white-50 lead mb-0">Znajdź samochód idealnie dopasowany do Twojego stylu życia.</p>
             </div>
-            <div>
-                <h6 class="text-uppercase text-muted small mb-1">Oferty Opiekuna</h6>
-                <h3 class="fw-bold mb-1">{{ caretaker.get_full_name }}</h3>
-                {% if caretaker.profile.phone %}
-                    <div class="text-primary fw-bold"><i class="fas fa-phone-alt me-2"></i>{{ caretaker.profile.phone }}</div>
-                {% endif %}
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">Dostępnych: {{ vehicles.count }} aut</span>
             </div>
         </div>
     </div>
-    {% else %}
-    <h2 class="fw-bold mb-4">Nasze Pojazdy</h2>
-    {% endif %}
+</div>
 
+<div class="container mb-5">
     <div class="row">
-        {% for vehicle in vehicles %}
-            <div class="col-md-4 mb-4">
-                <div class="card h-100 shadow-sm border-0">
-                    {% if vehicle.main_image %}
-                        <img src="{{ vehicle.main_image.url }}" class="card-img-top" alt="{{ vehicle.title }}" style="height: 200px; object-fit: cover;">
-                    {% else %}
-                        <div class="bg-light text-center py-5" style="height: 200px;">Brak zdjęcia</div>
-                    {% endif %}
+        
+        <div class="col-lg-3 mb-4">
+            <div class="filter-card">
+                <div class="filter-title">
+                    <i class="fas fa-sliders-h me-2"></i> Filtrowanie
+                    <a href="{% url 'vehicle_list' %}" class="small text-danger text-decoration-none fw-normal">Wyczyść</a>
+                </div>
+
+                <form action="{% url 'vehicle_list' %}" method="GET">
                     
-                    <div class="card-body">
-                        <h5 class="card-title fw-bold">
-                            <a href="{{ vehicle.get_absolute_url }}" class="text-dark text-decoration-none">{{ vehicle.title }}</a>
-                        </h5>
-                        <p class="card-text text-muted small">
-                            {{ vehicle.year }} • {{ vehicle.mileage }} km • {{ vehicle.get_fuel_type_display }}
-                        </p>
-                        <h4 class="text-danger fw-bold">{{ vehicle.price }} PLN</h4>
+                    <label class="filter-label">Marka Pojazdu</label>
+                    <select name="make" class="form-select-filter">
+                        <option value="">Wszystkie marki</option>
+                        {% for make in available_makes %}
+                            <option value="{{ make.id }}" {% if request.GET.make|add:"0" == make.id %}selected{% endif %}>
+                                {{ make.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <label class="filter-label">Cena Maksymalna (PLN)</label>
+                    <input type="number" name="price_max" class="form-control-filter" 
+                           placeholder="np. 50000" value="{{ request.GET.price_max }}">
+
+                    <label class="filter-label">Rocznik Od</label>
+                    <input type="number" name="year_min" class="form-control-filter" 
+                           placeholder="np. 2015" value="{{ request.GET.year_min }}">
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-drupeo fw-bold shadow-sm">
+                            <i class="fas fa-search me-2"></i> Pokaż Wyniki
+                        </button>
                     </div>
-                    <div class="card-footer bg-white border-top-0">
-                        <a href="{{ vehicle.get_absolute_url }}" class="btn btn-primary w-100">Zobacz szczegóły</a>
-                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            
+            <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <div class="text-muted small">
+                    Pokazuję <strong>{{ vehicles|length }}</strong> wyników
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small fw-bold">Sortuj:</span>
+                    <select class="form-select form-select-sm border-0 bg-light" style="width: auto; font-weight: 600;">
+                        <option>Najnowsze</option>
+                        <option>Cena: Rosnąco</option>
+                        <option>Cena: Malejąco</option>
+                    </select>
                 </div>
             </div>
-        {% empty %}
-            <div class="col-12 text-center py-5">
-                <h4 class="text-muted">Brak dostępnych pojazdów.</h4>
-            </div>
-        {% endfor %}
-    </div>
 
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                {% for vehicle in vehicles %}
+                <div class="col">
+                    <div class="vehicle-card h-100 shadow-sm rounded-3 overflow-hidden bg-white">
+    
+                        <div class="vehicle-img-container position-relative overflow-hidden group">
+                            <span class="badge-certified">Zweryfikowany</span>
+                            <a href="{{ vehicle.get_absolute_url }}" class="d-block w-100 h-100">
+                                
+                                {% if vehicle.main_image %}
+                                    <img src="{{ vehicle.main_image.url }}" class="vehicle-img-main w-100 h-100" alt="{{ vehicle.title }}">
+                                {% else %}
+                                    <div class="bg-secondary w-100 h-100 d-flex align-items-center justify-content-center text-white" style="min-height: 220px;">
+                                        <i class="fas fa-camera fa-2x"></i>
+                                    </div>
+                                {% endif %}
+                        
+                                {% for img in vehicle.images.all|slice:":1" %}
+                                    <img src="{{ img.image.url }}" class="vehicle-img-hover w-100 h-100 position-absolute top-0 start-0" alt="Podgląd">
+                                {% endfor %}
+                                
+                            </a>
+                        </div>
+                        
+                        <div class="card-body p-3">
+                            <h6 class="fw-bold mb-1 text-truncate text-dark">
+                                <a href="{{ vehicle.get_absolute_url }}" class="text-decoration-none text-dark">
+                                    {{ vehicle.make.name }} {{ vehicle.model.name }}
+                                </a>
+                            </h6>
+                            <div class="text-muted small mb-2 text-truncate">{{ vehicle.year }} • {{ vehicle.version|default:"-" }}</div>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="text-primary fw-bold fs-5">{{ vehicle.price|floatformat:0 }} PLN</span>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between border-top pt-3">
+                                <div class="text-center">
+                                    <i class="fas fa-tachometer-alt text-muted small mb-1 d-block"></i>
+                                    <small class="fw-bold" style="font-size: 0.7rem;">{{ vehicle.mileage|intcomma }}</small>
+                                </div>
+                                <div class="text-center">
+                                    <i class="fas fa-gas-pump text-muted small mb-1 d-block"></i>
+                                    <small class="fw-bold" style="font-size: 0.7rem;">{{ vehicle.fuel_type.name|slice:":3" }}</small>
+                                </div>
+                                <div class="text-center">
+                                    <i class="fas fa-cogs text-muted small mb-1 d-block"></i>
+                                    <small class="fw-bold" style="font-size: 0.7rem;">{{ vehicle.gearbox.name|default:"-" }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card-footer bg-white p-3 border-top-0 pt-0">
+                             <a href="{{ vehicle.get_absolute_url }}" class="btn btn-drupeo-outline w-100 btn-sm">Zobacz Szczegóły</a>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="text-center py-5 bg-white rounded-4 shadow-sm border">
+                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                        <h4>Niestety, nie znaleźliśmy takich aut.</h4>
+                        <p class="text-muted">Spróbuj zmienić kryteria wyszukiwania.</p>
+                        <a href="{% url 'vehicle_list' %}" class="btn btn-primary mt-2">Wyczyść filtry</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-5 d-flex justify-content-center">
+                </div>
+
+        </div>
+
+    </div>
 </div>
+
 {% endblock %}

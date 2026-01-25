@@ -1,152 +1,143 @@
 {% extends 'inventory/base.html' %}
-{% load static %}
 
-{% block title %}Centrum Pomocy - Drupeo CMS{% endblock %}
+{% block title %}Centrum Pomocy - Instrukcja Obsługi{% endblock %}
 
 {% block content %}
 <div class="container py-5">
     
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="fw-bold"><i class="fas fa-life-ring text-primary me-2"></i>Centrum Wiedzy</h1>
-            <p class="text-muted">Instrukcje obsługi systemu dla pracowników i administratorów.</p>
-        </div>
-        <a href="/admin/" class="btn btn-dark"><i class="fas fa-cog me-2"></i>Panel Admina</a>
+    <div class="text-center mb-5">
+        <h1 class="display-5 fw-bold text-primary"><i class="fas fa-life-ring me-3"></i>Centrum Pomocy</h1>
+        <p class="lead text-muted">Dokumentacja systemu, procedury i wyjaśnienie pojęć.</p>
     </div>
 
-    <ul class="nav nav-tabs mb-4" id="helpTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active fw-bold" id="seller-tab" data-bs-toggle="tab" data-bs-target="#seller" type="button">
-                <i class="fas fa-user-tie me-2"></i>Dla Sprzedawcy
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link fw-bold" id="manager-tab" data-bs-toggle="tab" data-bs-target="#manager" type="button">
-                <i class="fas fa-tasks me-2"></i>Zarządzanie Ofertą
-            </button>
-        </li>
-        {% if request.user.is_superuser %}
-        <li class="nav-item" role="presentation">
-            <button class="nav-link fw-bold text-danger" id="dev-tab" data-bs-toggle="tab" data-bs-target="#dev" type="button">
-                <i class="fas fa-code me-2"></i>Developer / Server
-            </button>
-        </li>
-        {% endif %}
-    </ul>
-
-    <div class="tab-content bg-white p-4 rounded shadow-sm border" id="helpTabsContent">
-        
-        <div class="tab-pane fade show active" id="seller" role="tabpanel">
-            <h4 class="mb-4">Codzienna praca z systemem</h4>
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
             
-            <div class="accordion" id="accordionSeller">
+            <div class="accordion shadow-sm" id="helpAccordion">
+
                 <div class="accordion-item">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#col1">
-                            <strong>1. Jak dodać nowe auto?</strong>
+                    <h2 class="accordion-header" id="headingRoles">
+                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseRoles">
+                            <i class="fas fa-users-cog me-2 text-primary"></i> <strong>Role i Uprawnienia (Kto co może?)</strong>
                         </button>
                     </h2>
-                    <div id="col1" class="accordion-collapse collapse show" data-bs-parent="#accordionSeller">
+                    <div id="collapseRoles" class="accordion-collapse collapse show" data-bs-parent="#helpAccordion">
                         <div class="accordion-body">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item">
+                                    <strong>👑 Zarząd / Administrator:</strong> Widzi wszystko. Ma dostęp do cen zakupu, raportów zysków, pełnych statystyk finansowych ("zielone słupki"). Może edytować i usuwać każde ogłoszenie.
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>💼 Handlowiec:</strong> Widzi tylko swoje wyniki sprzedażowe. W systemie widzi listę aut, ale <u>bez cen zakupu</u> (nie widzi marży). Zarządza swoimi klientami (Leadami). Jego cel to sprzedaż.
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>📂 Sekretariat:</strong> Rola administracyjna. Może dodawać nowe pojazdy, uzupełniać dokumenty, generować faktury. Nie zajmuje się bezpośrednią sprzedażą ani analizą zysków.
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="headingAdd">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdd">
+                            <i class="fas fa-car-side me-2 text-success"></i> <strong>Jak dodać pojazd? (Procedura VIN)</strong>
+                        </button>
+                    </h2>
+                    <div id="collapseAdd" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <p>Aby przyspieszyć pracę, system posiada automatyczny dekoder VIN.</p>
                             <ol>
-                                <li>Zaloguj się do Panelu Admina.</li>
-                                <li>Kliknij <strong>"Pojazdy"</strong> -> "Dodaj pojazd".</li>
-                                <li><strong>Wypełnij dane:</strong> Pamiętaj, że Marka i Model ładują się dynamicznie.</li>
-                                <li><strong>Opis:</strong> Użyj edytora tekstu, aby pogrubić ważne cechy.</li>
-                                <li><strong>Wyposażenie:</strong> Zaznacz opcje na liście (są podzielone na kategorie).</li>
-                                <li><strong>Zdjęcia:</strong> Główne zdjęcie wgraj na górze. Pozostałe dodaj w sekcji "Galeria" na samym dole (możesz dodać 5 na raz).</li>
-                                <li>Kliknij "Zapisz".</li>
+                                <li>Wejdź w <strong>Panel Administratora -> Pojazdy -> Dodaj pojazd</strong>.</li>
+                                <li>Wpisz <strong>Tytuł</strong> (np. "Audi A4 do sprawdzenia") oraz numer <strong>VIN</strong>.</li>
+                                <li>Kliknij <strong>Zapisz</strong> (nie musisz wypełniać marki ani modelu!).</li>
+                                <li>Na liście pojazdów zaznacz nowo dodane auto.</li>
+                                <li>Z listy "Czynności" (na górze) wybierz: <strong>🔍 Pobierz dane z VIN</strong> i kliknij "Wykonaj".</li>
+                                <li>System automatycznie uzupełni: Markę, Model i Rok produkcji.</li>
+                                <li>Wejdź w edycję auta, aby dodać zdjęcia, cenę i szczegółowy opis.</li>
                             </ol>
                         </div>
                     </div>
                 </div>
 
                 <div class="accordion-item">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#col2">
-                            <strong>2. Generowanie Umowy i Oferty PDF</strong>
+                    <h2 class="accordion-header" id="headingPrice">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePrice">
+                            <i class="fas fa-coins me-2 text-warning"></i> <strong>Logika Cen (Zakup vs Sprzedaż)</strong>
                         </button>
                     </h2>
-                    <div id="col2" class="accordion-collapse collapse" data-bs-parent="#accordionSeller">
+                    <div id="collapsePrice" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
                         <div class="accordion-body">
-                            Wejdź na listę pojazdów w Panelu Admina. W kolumnie "Szybkie akcje" po prawej stronie masz dwa przyciski:
+                            <div class="alert alert-info">
+                                <strong>Dlaczego mamy dwie ceny?</strong> System automatycznie liczy zyskowność komisu. Aby to działało, musimy wiedzieć nie tylko za ile sprzedajemy, ale ile zainwestowaliśmy.
+                            </div>
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Pole</th>
+                                        <th>Opis</th>
+                                        <th>Kto widzi?</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Cena Sprzedaży (Brutto)</strong></td>
+                                        <td>Kwota widoczna dla klienta na stronie internetowej i na fakturze sprzedaży.</td>
+                                        <td>Wszyscy + Klienci</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Cena Zakupu</strong></td>
+                                        <td>Kwota, za którą komis nabył auto (z faktury zakupu lub umowy K-S). Służy do wyliczania <strong>Marży</strong> i <strong>Podatku</strong>.</td>
+                                        <td>Tylko Zarząd</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <p class="small text-muted">* Handlowcy nie widzą ceny zakupu, aby skupiali się na sprzedaży po cenie ofertowej, a nie na wyliczaniu, "ile można opuścić".</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="headingPDF">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePDF">
+                            <i class="fas fa-file-pdf me-2 text-danger"></i> <strong>Karta Pojazdu (PDF)</strong>
+                        </button>
+                    </h2>
+                    <div id="collapsePDF" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
+                            <p>System pozwala wygenerować profesjonalną ofertę dla klienta, którą można wydrukować lub wysłać mailem.</p>
                             <ul>
-                                <li><span class="badge bg-secondary">PDF</span> - Generuje gotową ofertę handlową do druku dla klienta.</li>
-                                <li><span class="badge bg-primary">Podgląd</span> - Otwiera stronę auta, gdzie na dole znajdziesz przycisk "Generuj Umowę Kupna-Sprzedaży".</li>
+                                <li>Karta zawiera: Zdjęcie, Dane techniczne, Cenę oraz <strong>Kod QR</strong>.</li>
+                                <li>Kod QR po zeskanowaniu telefonem przenosi klienta prosto do oferty na stronie www.</li>
+                                <li><strong>Jak wygenerować?</strong> W Panelu Administratora, na liście pojazdów, kliknij czerwony przycisk <span class="badge bg-danger">🖨️ PDF</span> przy konkretnym aucie.</li>
                             </ul>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <div class="tab-pane fade" id="manager" role="tabpanel">
-            <h4 class="mb-4">Konfiguracja Systemu</h4>
-            <div class="row g-4">
-                <div class="col-md-6">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h5 class="card-title text-primary">Słowniki Wyposażenia</h5>
-                            <p class="card-text small">Aby dodać nowe opcje do listy wyposażenia:</p>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="headingStatus">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseStatus">
+                            <i class="fas fa-traffic-light me-2 text-dark"></i> <strong>Co oznaczają statusy?</strong>
+                        </button>
+                    </h2>
+                    <div id="collapseStatus" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                        <div class="accordion-body">
                             <ul>
-                                <li>Najpierw sprawdź <strong>Kategorie Wyposażenia</strong> (np. Audio, Bezpieczeństwo).</li>
-                                <li>Potem wejdź w <strong>Wyposażenie (Słownik)</strong> i dodaj nową opcję, przypisując ją do kategorii.</li>
+                                <li><span class="badge bg-success">Na placu</span> – Auto dostępne, widoczne na stronie, gotowe do sprzedaży.</li>
+                                <li><span class="badge bg-warning text-dark">Rezerwacja</span> – Klient wpłacił zadatek. Auto nadal widoczne, ale oznaczone jako zarezerwowane.</li>
+                                <li><span class="badge bg-danger">Sprzedany</span> – Transakcja zakończona. Auto znika z głównej listy (lub jest oznaczone jako sprzedane) i wchodzi do statystyk zysku.</li>
+                                <li><span class="badge bg-secondary">W naprawie / Serwis</span> – Auto ukryte przed klientami, znajduje się u mechanika lub lakiernika.</li>
                             </ul>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h5 class="card-title text-primary">Statusy Aut</h5>
-                            <p class="card-text small">Zarządzanie dostępnością:</p>
-                            <ul>
-                                <li><span class="text-success fw-bold">Na placu</span> - Auto widoczne w wyszukiwarce.</li>
-                                <li><span class="text-warning fw-bold">Zarezerwowany</span> - Auto widoczne, ale z oznaczeniem "Rezerwacja".</li>
-                                <li><span class="text-danger fw-bold">Sprzedany</span> - Auto znika z głównej listy (chyba że klient ma bezpośredni link).</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
+
+            </div> <div class="mt-5 p-4 bg-light rounded border text-center">
+                <p class="mb-0">Masz problem techniczny? Skontaktuj się z administratorem systemu: <a href="mailto:admin@drupeo.pl">admin@drupeo.pl</a></p>
             </div>
+
         </div>
-
-        {% if request.user.is_superuser %}
-        <div class="tab-pane fade" id="dev" role="tabpanel">
-            <div class="alert alert-danger">
-                <i class="fas fa-user-secret me-2"></i> Ta sekcja jest widoczna tylko dla Super Admina.
-            </div>
-
-            <h5 class="fw-bold mt-4">1. Komendy Serwerowe (SSH)</h5>
-            <div class="bg-dark text-light p-3 rounded mb-3 font-monospace small">
-                # Aktywacja środowiska<br>
-                source /home/drupeopl/virtualenv/komis_app/3.13/bin/activate<br>
-                cd /home/drupeopl/komis_app<br><br>
-                # Aktualizacja po zmianach w kodzie<br>
-                git pull origin main<br>
-                python manage.py collectstatic<br>
-                python manage.py migrate<br>
-                # Restart (LiteSpeed robi to automatycznie po dotknięciu pliku, lub kill process)
-            </div>
-
-            <h5 class="fw-bold mt-4">2. Struktura Projektu</h5>
-            <ul class="list-group list-group-flush">
-                <li class="list-group-item"><strong>core/settings.py</strong> - Główna konfiguracja (Baza, CKEditor, Email).</li>
-                <li class="list-group-item"><strong>inventory/models.py</strong> - Struktura bazy (Pojazdy, Wyposażenie). Pamiętaj o <code>makemigrations</code> po zmianach!</li>
-                <li class="list-group-item"><strong>inventory/admin.py</strong> - Konfiguracja Panelu Admina (CMS).</li>
-                <li class="list-group-item"><strong>inventory/templates/</strong> - Pliki HTML (Frontend).</li>
-            </ul>
-
-            <h5 class="fw-bold mt-4">3. Checklista Deploymentu</h5>
-            <ul>
-                <li>Ustawić <code>DEBUG = False</code> w settings.py.</li>
-                <li>Ustawić <code>ALLOWED_HOSTS</code> tylko na domenę.</li>
-                <li>Skonfigurować zmienne środowiskowe dla haseł (nie trzymać w kodzie).</li>
-                <li>Zrobić backup bazy danych (SQLite/PostgreSQL).</li>
-            </ul>
-        </div>
-        {% endif %}
-
     </div>
 </div>
 {% endblock %}

@@ -1,0 +1,43 @@
+{% if page_obj.has_other_pages %}
+<nav aria-label="Nawigacja po stronach">
+  <ul class="pagination justify-content-center m-0">
+    
+    {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Poprzednia">
+          <span aria-hidden="true">&laquo;</span>
+        </a>
+      </li>
+    {% else %}
+      <li class="page-item disabled">
+        <span class="page-link text-muted">&laquo;</span>
+      </li>
+    {% endif %}
+
+    {% for i in page_obj.paginator.page_range %}
+      {% if page_obj.number == i %}
+        <li class="page-item active">
+            <span class="page-link bg-primary border-primary text-white">{{ i }}</span>
+        </li>
+      {% elif i > page_obj.number|add:'-3' and i < page_obj.number|add:'3' %}
+        <li class="page-item">
+            <a class="page-link text-dark" href="?page={{ i }}">{{ i }}</a>
+        </li>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Następna">
+          <span aria-hidden="true">&raquo;</span>
+        </a>
+      </li>
+    {% else %}
+      <li class="page-item disabled">
+        <span class="page-link text-muted">&raquo;</span>
+      </li>
+    {% endif %}
+    
+  </ul>
+</nav>
+{% endif %}

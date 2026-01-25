@@ -1,0 +1,139 @@
+/* =========================================
+   CRM / LEADS INBOX
+   ========================================= */
+
+   .crm-header {
+    background: white;
+    padding: 20px 30px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 30px;
+}
+
+/* Wiersz Tabeli CRM */
+.crm-row {
+    transition: all 0.2s ease;
+    border-left: 4px solid transparent;
+}
+
+.crm-row:hover {
+    background-color: #f8fafc;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    z-index: 2;
+    position: relative;
+}
+
+/* Wiersz nieprzeczytany (Nowy) */
+.crm-row.status-new {
+    background-color: #ffffff;
+    border-left-color: #3b82f6; /* Niebieski pasek z lewej */
+    font-weight: 600;
+}
+
+.crm-row.status-new td {
+    color: #1e293b;
+}
+
+/* Status Badges */
+.badge-status {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.bg-status-new { background-color: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
+.bg-status-contacted { background-color: #fefce8; color: #ca8a04; border: 1px solid #fef9c3; }
+.bg-status-sold { background-color: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
+.bg-status-closed { background-color: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+/* Karta w szczegółach (dymek wiadomości) */
+.message-bubble {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+}
+
+.message-bubble::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: -8px;
+    width: 16px;
+    height: 16px;
+    background: #f8fafc;
+    border-left: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    transform: rotate(45deg);
+}
+
+/* --- HOVER EFFECT NA LIŚCIE --- */
+
+/* Kontener zdjęcia - ustalamy sztywną wysokość, żeby kafelki były równe */
+.vehicle-img-container {
+    position: relative;
+    width: 100%;
+    height: 220px; /* Możesz zmienić na 200px lub 250px */
+    overflow: hidden;
+    background-color: #f1f5f9; /* Szare tło na wypadek ładowania */
+}
+
+/* Główne zdjęcie */
+.vehicle-img-main {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Ważne: przycina zdjęcie, żeby wypełniło ramkę */
+    display: block;
+}
+
+/* Zdjęcie "Hover" (to z galerii) */
+.vehicle-img-hover {
+    position: absolute; /* Nakładamy na główne */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0; /* Domyślnie niewidoczne */
+    transition: opacity 0.3s ease-in-out; /* Płynne przejście */
+    z-index: 10; /* Zawsze na wierzchu */
+    background-color: white; /* Zapobiega prześwitywaniu */
+}
+
+/* Akcja po najechaniu na CAŁĄ KARTĘ */
+.vehicle-card:hover .vehicle-img-hover {
+    opacity: 1; /* Pokaż zdjęcie */
+}
+
+/* --- HOVER EFFECT --- */
+
+/* Ustal sztywną wysokość, żeby zdjęcia się pokrywały */
+.vehicle-img-container {
+    height: 220px; 
+    position: relative;
+    background-color: #f1f5f9;
+}
+
+/* Główne zdjęcie */
+.vehicle-img-main {
+    object-fit: cover;
+    display: block;
+}
+
+/* Zdjęcie z galerii (Hover) */
+.vehicle-img-hover {
+    object-fit: cover;
+    opacity: 0; /* Ukryte */
+    transition: opacity 0.3s ease-in-out;
+    z-index: 10;
+    background-color: white; /* Żeby główne nie prześwitywało */
+}
+
+/* Magia: Po najechaniu na kartę, pokaż zdjęcie hover */
+.vehicle-card:hover .vehicle-img-hover {
+    opacity: 1;
+}

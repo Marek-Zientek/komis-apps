@@ -4,7 +4,15 @@
 body {
   font-family: "Lato", sans-serif;
   background-color: #f2f4f5;
-  color: #1f1f1f; }
+  color: #1f1f1f;
+  /* Sticky Footer Fix - żeby stopka była zawsze na dole */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column; }
+
+main {
+  /* Rozciąga treść główną, wypychając stopkę w dół */
+  flex: 1; }
 
 a {
   text-decoration: none; }
@@ -664,3 +672,17 @@ body {
       .branch-card .card-footer .btn-map:hover {
         background-color: #0071ce;
         color: white; }
+
+/* 4. DASHBOARD (Dodane style) */
+/* Efekt unoszenia kafelka po najechaniu myszką */
+.hover-scale {
+  transition: transform 0.2s ease-in-out, box-shadow 0.2s ease; }
+  .hover-scale:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    cursor: pointer; }
+
+/* Ładniejsze badge (statusy) w tabelach */
+.badge {
+  font-weight: 500;
+  padding: 0.5em 0.7em; }

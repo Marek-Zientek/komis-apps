@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <h3>🔔 NOWY LEAD!</h3>
+    <p>Wpłynęło nowe zapytanie z formularza na stronie.</p>
+    
+    <ul>
+        <li><strong>Klient:</strong> {{ lead.first_name }} {{ lead.last_name }}</li>
+        <li><strong>Telefon:</strong> <a href="tel:{{ lead.phone }}">{{ lead.phone }}</a></li>
+        <li><strong>E-mail:</strong> <a href="mailto:{{ lead.email }}">{{ lead.email }}</a></li>
+        <li><strong>Auto:</strong> {{ lead.vehicle.title|default:"Zapytanie ogólne/Finansowanie" }}</li>
+    </ul>
+
+    <p><strong>Wiadomość od klienta:</strong><br>
+    <i>{{ lead.message }}</i></p>
+
+    <hr>
+    <p>👉 <a href="https://drupeo.pl/crm/lead/{{ lead.id }}/">KLIKNIJ, ABY OBSŁUŻYĆ W CRM</a></p>
+</body>
+</html>

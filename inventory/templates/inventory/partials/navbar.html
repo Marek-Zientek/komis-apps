@@ -1,0 +1,68 @@
+{% load static %}
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="{% url 'index' %}">
+            <i class="fas fa-car text-primary me-2"></i>DRUPEO<span class="text-primary">.PL</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-center">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'index' %}">Strona główna</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'search' %}">Oferta aut</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'financing' %}">Finansowanie</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'contact' %}">Kontakt</a>
+                </li>
+
+                {% if user.is_authenticated %}
+                    <li class="nav-item ms-lg-3 dropdown">
+                        <a class="btn btn-primary btn-sm dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-1"></i> {{ user.username }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            
+                            {% if user.is_staff %}
+                                <li><h6 class="dropdown-header">Panel Pracownika</h6></li>
+                                <li><a class="dropdown-item" href="{% url 'dashboard' %}"><i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard</a></li>
+                                <li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="fas fa-cogs me-2 text-secondary"></i>Admin Panel</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                            {% endif %}
+                            
+                            <li><h6 class="dropdown-header">Moje Konto</h6></li>
+                            <li><a class="dropdown-item" href="{% url 'favorite_list' %}"><i class="fas fa-heart text-danger me-2"></i>Moje Ulubione</a></li>
+                            
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form action="{% url 'logout' %}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Wyloguj
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                {% else %}
+                    <li class="nav-item ms-lg-3 d-flex gap-2">
+                        <a href="{% url 'login' %}" class="btn btn-outline-light btn-sm">
+                            <i class="fas fa-sign-in-alt me-1"></i> Logowanie
+                        </a>
+                        <a href="{% url 'register' %}" class="btn btn-warning btn-sm text-dark fw-bold">
+                            <i class="fas fa-user-plus me-1"></i> Rejestracja
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>

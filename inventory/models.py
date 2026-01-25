@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+import datetime
 from django.utils.text import slugify
 from django.urls import reverse
 from ckeditor.fields import RichTextField
@@ -134,34 +135,50 @@ class Vehicle(models.Model):
     title = models.CharField(max_length=200, verbose_name="Tytuł ogłoszenia")
     slug = models.SlugField(max_length=200, unique=True, blank=True)
     
-    make = models.ForeignKey(CarMake, on_delete=models.CASCADE, verbose_name="Marka")
-    model = models.ForeignKey(CarModel, on_delete=models.CASCADE, verbose_name="Model")
+    make = models.ForeignKey(CarMake, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Marka")
+    model = models.ForeignKey(CarModel, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Model")
     generation = models.CharField(max_length=100, blank=True, verbose_name="Generacja")
+
+    color = models.CharField(max_length=50, blank=True, null=True, verbose_name="Kolor")
+    doors = models.IntegerField(default=5, verbose_name="Liczba drzwi")
+    seats = models.IntegerField(default=5, verbose_name="Liczba miejsc")
     
-    year = models.IntegerField(verbose_name="Rok produkcji")
-    mileage = models.IntegerField(verbose_name="Przebieg (km)")
-    capacity = models.IntegerField(verbose_name="Pojemność (cm3)")
-    power = models.IntegerField(verbose_name="Moc (KM)")
+    year = models.IntegerField(verbose_name="Rok produkcji", null=True, blank=True)
+    mileage = models.IntegerField(verbose_name="Przebieg (km)", null=True, blank=True)
+    capacity = models.IntegerField(verbose_name="Pojemność (cm3)", null=True, blank=True)
+    power = models.IntegerField(verbose_name="Moc (KM)", null=True, blank=True)
     vin = models.CharField(max_length=17, unique=True, verbose_name="VIN")
     is_featured = models.BooleanField(default=False, verbose_name="Wyróżniony na głównej")
     
-    fuel_type = models.ForeignKey(FuelType, on_delete=models.SET_NULL, null=True, verbose_name="Paliwo")
-    gearbox = models.ForeignKey(GearboxType, on_delete=models.SET_NULL, null=True, verbose_name="Skrzynia")
-    body_type = models.ForeignKey(BodyType, on_delete=models.SET_NULL, null=True, verbose_name="Nadwozie")
+    fuel_type = models.ForeignKey(FuelType, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Paliwo")
+    gearbox = models.ForeignKey(GearboxType, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Skrzynia")
+    body_type = models.ForeignKey(BodyType, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Nadwozie")
     drive_type = models.ForeignKey(DriveType, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Napęd")
+    # Wewnątrz class Vehicle(models.Model):
+    purchase_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Cena Zakupu (Dla Firmy)")
     
     price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Cena sprzedaży (Brutto)")
-    purchase_price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Cena zakupu", blank=True, null=True)
+    #purchase_price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Cena zakupu", blank=True, null=True)
     invoice_type = models.CharField(max_length=20, choices=INVOICE_CHOICES, default='VAT MARŻA', verbose_name="Rodzaj dokumentu")
     
     description = RichTextField(blank=True, verbose_name="Opis pojazdu")
     equipment = models.ManyToManyField(VehicleEquipment, blank=True, verbose_name="Wyposażenie")
     
-    main_image = models.ImageField(upload_to='vehicles/', blank=True, null=True, verbose_name="Zdjęcie główne")
+    main_image = models.ImageField(upload_to='vehicles/', blank=True, null=True, verbose_name="Zdjęcie główne", max_length=255)
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, verbose_name="Lokalizacja")
+    favorites = models.ManyToManyField(User, related_name='favorite_vehicles', blank=True)
     
     # --- ZMIANA: RELACJA DO PRAWDZIWEGO UŻYTKOWNIKA ---
-    caretaker = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, verbose_name="Opiekun oferty (Handlowiec)")
+    # inventory/models.py
+
+    caretaker = models.ForeignKey(
+        User, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True, 
+        verbose_name="Opiekun Oferty",
+        limit_choices_to={'is_staff': True}  # <--- TO JEST KLUCZOWE!
+    )
     
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ON_YARD', verbose_name="Status")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -195,6 +212,7 @@ class Lead(models.Model):
     message = models.TextField(verbose_name="Wiadomość")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='NEW', verbose_name="Status")
     created_at = models.DateTimeField(auto_now_add=True)
+    admin_notes = models.TextField(blank=True, verbose_name="Notatki Handlowca")
     
     def __str__(self): return f"Lead: {self.first_name} - {self.vehicle}"
     class Meta: verbose_name = "Zapytanie"; verbose_name_plural = "Zapytania (Leady)"
@@ -226,3 +244,28 @@ class Reservation(models.Model):
     class Meta:
         verbose_name = "Rezerwacja"
         verbose_name_plural = "Rezerwacje"
+
+class VehicleCost(models.Model):
+    COST_TYPES = [
+        ('REPAIR', 'Naprawa mechaniczna'),
+        ('PARTS', 'Części'),
+        ('PAINT', 'Lakiernik/Blacharz'),
+        ('CLEANING', 'Myjnia/Detailing'),
+        ('TRANSPORT', 'Transport/Laweta'),
+        ('INSURANCE', 'Ubezpieczenie'),
+        ('OTHER', 'Inne'),
+    ]
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name='costs', verbose_name="Pojazd")
+    title = models.CharField(max_length=100, verbose_name="Nazwa kosztu")
+    amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Kwota")
+    date = models.DateField(default=datetime.date.today, verbose_name="Data poniesienia")
+    category = models.CharField(max_length=20, choices=COST_TYPES, default='REPAIR', verbose_name="Kategoria")
+    description = models.TextField(blank=True, verbose_name="Opis dodatkowy")
+
+    def __str__(self):
+        return f"{self.title} ({self.amount} PLN)"
+
+    class Meta:
+        verbose_name = "Koszt"
+        verbose_name_plural = "Koszty pojazdu"

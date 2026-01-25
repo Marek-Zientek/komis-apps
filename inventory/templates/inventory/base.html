@@ -1,159 +1,186 @@
 {% load static %}
-{% load sass_tags %}
-
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Drupeo Komis - Samochody Używane z Gwarancją{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}Sprzedaż sprawdzonych samochodów używanych w Oleśnicy. Gwarancja, finansowanie, pewne pochodzenie.{% endblock %}">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Drupeo - Marketplace{% endblock %}</title>
     
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
     
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="shortcut icon" type="image/png" href="{% static 'img/favicon.ico' %}"/>
 
-    <link href="{% sass_src 'scss/main.scss' %}" rel="stylesheet" type="text/css" />
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-    
+    {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
 
-    <nav class="navbar navbar-expand-lg navbar-otomoto sticky-top">
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top shadow-sm" style="background-color: #0f172a;">
         <div class="container">
-            
-            <a class="navbar-brand" href="{% url 'index' %}">
-                <img src="{% static 'img/logo.svg' %}" alt="Drupeo Logo">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'index' %}">
+                <div class="bg-primary rounded p-1 me-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                    <i class="fas fa-layer-group text-white"></i>
+                </div>
+                <span class="text-white">DRUPEO</span>
             </a>
 
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
                 <span class="navbar-toggler-icon"></span>
             </button>
-
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto align-items-center">
-                    
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'index' %}">
-                            <i class="fas fa-search"></i>Oferta
-                        </a>
-                    </li>
-                    
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'financing' %}"> 
-                            <i class="fas fa-percent"></i> Finansowanie
-                        </a>
-                    </li>
-
-                    {% if user.is_authenticated and user.is_staff %}
-<li class="nav-item">
-    <a class="nav-link fw-bold text-danger" href="{% url 'dashboard' %}">
-        <i class="fas fa-chart-line me-1"></i> PANEL
-    </a>
-</li>
-{% endif %}
-                    
-                    <li class="nav-item">
-                        <a class="nav-link btn-nav-contact ms-3" href="{% url 'contact' %}">
-                            <i class="fas fa-map-marker-alt me-2"></i> Kontakt
-                        </a>
-                    </li>
-
-                    <li class="nav-item d-none d-lg-block ms-3">
-                        <div class="d-flex flex-column align-items-end" style="line-height: 1.2;">
-                            <span class="small text-muted">Zadzwoń do nas:</span>
-                            <a href="tel:+48519022421" class="fw-bold text-dark text-decoration-none">+48 519 022 421</a>
-                        </div>
-                    </li>
-
+            
+            <div class="collapse navbar-collapse" id="navContent">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                    <li class="nav-item"><a class="nav-link px-3" href="{% url 'index' %}">Start</a></li>
+                    <li class="nav-item"><a class="nav-link px-3" href="{% url 'vehicle_list' %}">Kup Auto</a></li>
+                    <li class="nav-item"><a class="nav-link px-3" href="{% url 'page_detail' 'finansowanie' %}">Finansowanie</a></li>
+                    <li class="nav-item"><a class="nav-link px-3" href="#contact">Kontakt</a></li>
                 </ul>
+
+                <div class="d-flex align-items-center gap-3">
+                    {% if user.is_authenticated %}
+                        <div class="dropdown">
+                            <a href="#" class="text-white text-decoration-none dropdown-toggle d-flex align-items-center" data-bs-toggle="dropdown">
+                                <div class="bg-secondary rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                    <i class="fas fa-user text-white small"></i>
+                                </div>
+                                <span class="small fw-bold">{{ user.username }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-3 rounded-3 overflow-hidden">
+                                {% if user.is_staff %}
+                                    <li><a class="dropdown-item py-2" href="{% url 'dashboard' %}"><i class="fas fa-chart-line me-2 text-primary"></i>Panel Zarządu</a></li>
+                                    <li><a class="dropdown-item py-2" href="/admin/" target="_blank"><i class="fas fa-cogs me-2 text-secondary"></i>Baza Danych</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                {% endif %}
+                                <li>
+                                    <form action="{% url 'logout' %}" method="post">
+                                        {% csrf_token %}
+                                        <button class="dropdown-item py-2 text-danger fw-bold"><i class="fas fa-sign-out-alt me-2"></i>Wyloguj</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-outline-light btn-sm fw-bold px-4 rounded-pill">Logowanie</a>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </nav>
 
-    {% if messages %}
-    <div class="container mt-4">
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <main class="flex-grow-1 position-relative">
+        {% if messages %}
+            <div class="container mt-3 position-absolute top-0 start-50 translate-middle-x" style="z-index: 1050; max-width: 600px;">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
             </div>
-        {% endfor %}
-    </div>
-    {% endif %}
+        {% endif %}
 
-    {% block content %}{% endblock %}
+        {% block content %}
+        {% endblock %}
+    </main>
 
-    <footer class="site-footer">
+    <footer class="text-white py-5 mt-auto" id="contact" style="background-color: #0f172a; border-top: 1px solid #1e293b;">
         <div class="container">
-            <div class="row g-4">
+            <div class="row g-5">
                 
                 <div class="col-lg-4 col-md-6">
-                    <div class="mb-4">
-                        <span class="fw-black text-white fs-3" style="font-weight: 900; letter-spacing: -1px;">
-                            DRUPEO<span class="text-primary">.PL</span>
-                        </span>
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="bg-primary rounded p-1 me-2 d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;">
+                            <i class="fas fa-layer-group text-white fa-xs"></i>
+                        </div>
+                        <h5 class="fw-bold mb-0 text-white">DRUPEO KOMIS</h5>
                     </div>
-                    <p>
-                        Jesteśmy liderem sprzedaży aut używanych z gwarancją. 
-                        Sprawdzona historia, pewny stan techniczny i bezpieczna transakcja.
+                    <p class="text-white-50 small pe-lg-5" style="line-height: 1.8;">
+                        Jesteśmy liderem sprzedaży aut używanych w regionie. 
+                        Każdy pojazd przechodzi 150-punktową inspekcję techniczną. 
+                        Gwarantujemy legalność pochodzenia i przebiegu.
                     </p>
-                    <div class="social-icons mt-4">
-                        <a href="#"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#"><i class="fab fa-instagram"></i></a>
-                        <a href="#"><i class="fab fa-youtube"></i></a>
+                    <div class="mt-4">
+                        <a href="#" class="text-white-50 me-3 hover-white"><i class="fab fa-facebook fa-lg"></i></a>
+                        <a href="#" class="text-white-50 me-3 hover-white"><i class="fab fa-instagram fa-lg"></i></a>
+                        <a href="#" class="text-white-50 hover-white"><i class="fab fa-linkedin fa-lg"></i></a>
                     </div>
                 </div>
 
-                <div class="col-lg-2 col-md-6">
-                    <h5>Nawigacja</h5>
-                    <ul>
-                        <li><a href="{% url 'index' %}">Strona główna</a></li>
-                        <li><a href="{% url 'index' %}">Oferta aut</a></li>
-                        <li><a href="{% url 'financing' %}">Finansowanie</a></li>
-                        <li><a href="{% url 'contact' %}">Kontakt</a></li>
-                    </ul>
-                </div>
-
-                <div class="col-lg-3 col-md-6">
-                    <h5>Godziny otwarcia</h5>
-                    <ul class="text-white-50">
-                        <li class="d-flex justify-content-between">
-                            <span>Pon - Pt:</span>
-                            <span class="text-white">9:00 - 18:00</span>
+                <div class="col-lg-4 col-md-6">
+                    <h6 class="text-white fw-bold text-uppercase mb-4" style="letter-spacing: 1px;">Kontakt</h6>
+                    <ul class="list-unstyled text-white-50 small">
+                        <li class="mb-3 d-flex">
+                            <i class="fas fa-map-marker-alt text-primary me-3 mt-1"></i>
+                            <span>ul. Przykładowa 123<br>56-400 Oleśnica</span>
                         </li>
-                        <li class="d-flex justify-content-between">
-                            <span>Sobota:</span>
-                            <span class="text-white">10:00 - 15:00</span>
+                        <li class="mb-3 d-flex">
+                            <i class="fas fa-phone text-primary me-3 mt-1"></i>
+                            <a href="tel:+48123456789" class="text-white-50 text-decoration-none hover-white">+48 123 456 789</a>
                         </li>
-                        <li class="d-flex justify-content-between">
-                            <span>Niedziela:</span>
-                            <span class="text-white">Nieczynne</span>
+                        <li class="mb-3 d-flex">
+                            <i class="fas fa-envelope text-primary me-3 mt-1"></i>
+                            <a href="mailto:kontakt@drupeo.pl" class="text-white-50 text-decoration-none hover-white">kontakt@drupeo.pl</a>
+                        </li>
+                        <li class="d-flex">
+                            <i class="fas fa-clock text-primary me-3 mt-1"></i>
+                            <span>Pn-Pt: 9:00 - 18:00<br>Sob: 10:00 - 14:00</span>
                         </li>
                     </ul>
                 </div>
 
-                <div class="col-lg-3 col-md-6">
-                    <h5>Kontakt</h5>
-                    <ul>
-                        <li><i class="fas fa-map-marker-alt me-2 text-primary"></i> Główna 15, Oleśnica</li>
-                        <li><i class="fas fa-phone me-2 text-primary"></i> <a href="tel:+48519022421" class="text-white fw-bold">+48 519 022 421</a></li>
-                        <li><i class="fas fa-envelope me-2 text-primary"></i> <a href="mailto:kontakt@drupeo.pl">kontakt@drupeo.pl</a></li>
+                <div class="col-lg-4 col-md-12">
+                    <h6 class="text-white fw-bold text-uppercase mb-4" style="letter-spacing: 1px;">Dokumenty</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2">
+                            <a href="{% url 'page_detail' 'polityka-prywatnosci' %}" class="text-white-50 text-decoration-none hover-white d-flex align-items-center">
+                                <i class="fas fa-angle-right me-2 small"></i> Polityka Prywatności
+                            </a>
+                        </li>
+                        <li class="mb-2">
+                            <a href="{% url 'page_detail' 'regulamin' %}" class="text-white-50 text-decoration-none hover-white d-flex align-items-center">
+                                <i class="fas fa-angle-right me-2 small"></i> Regulamin Serwisu
+                            </a>
+                        </li>
+                        <li class="mb-2">
+                            <a href="{% url 'page_detail' 'o-nas' %}" class="text-white-50 text-decoration-none hover-white d-flex align-items-center">
+                                <i class="fas fa-angle-right me-2 small"></i> O Nas / Misja
+                            </a>
+                        </li>
+                        <li class="mb-2">
+                            <a href="#" class="text-white-50 text-decoration-none hover-white d-flex align-items-center">
+                                <i class="fas fa-angle-right me-2 small"></i> Wzór Umowy Kupna-Sprzedaży
+                            </a>
+                        </li>
                     </ul>
                 </div>
 
             </div>
-        </div>
-
-        <div class="footer-bottom text-center">
-            <div class="container">
-                <p>&copy; {% now "Y" %} Drupeo Komis. Wszelkie prawa zastrzeżone.</p>
+            
+            <hr class="border-secondary my-5 opacity-25">
+            
+            <div class="row align-items-center">
+                <div class="col-md-6 text-center text-md-start">
+                    <p class="text-white-50 small mb-0">&copy; {% now "Y" %} Drupeo.pl. Wszelkie prawa zastrzeżone.</p>
+                </div>
+                <div class="col-md-6 text-center text-md-end mt-3 mt-md-0">
+                    <span class="text-white-50 small">Designed for Automotive</span>
+                </div>
             </div>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <style>
+        .hover-white:hover {
+            color: #ffffff !important;
+            transition: color 0.2s ease-in-out;
+        }
+    </style>
+
+    {% block scripts %}{% endblock %}
 </body>
 </html>

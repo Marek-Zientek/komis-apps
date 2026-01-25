@@ -1,0 +1,117 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Zgłoszenie #{{ lead.id }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+
+<div class="bg-light min-vh-100 py-5">
+    <div class="container">
+        
+        <div class="mb-4">
+            <a href="{% url 'lead_list' %}" class="btn btn-white border shadow-sm fw-bold text-muted">
+                <i class="fas fa-arrow-left me-2"></i> Wróć do listy
+            </a>
+        </div>
+
+        <div class="row">
+            
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                                <i class="fas fa-user fa-lg"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">{{ lead.first_name }} {{ lead.last_name }}</h5>
+                                <div class="text-muted small">
+                                    <i class="fas fa-envelope me-1"></i> <a href="mailto:{{ lead.email }}" class="text-muted text-decoration-none me-2">{{ lead.email }}</a>
+                                    <i class="fas fa-phone me-1"></i> <a href="tel:{{ lead.phone }}" class="text-muted text-decoration-none">{{ lead.phone }}</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-muted small">
+                            {{ lead.created_at|date:"d M Y, H:i" }}
+                        </div>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-3">Wiadomość od klienta:</h6>
+                        <div class="d-flex">
+                            <div class="flex-shrink-0 me-3">
+                                <img src="{% static 'img/avatar_placeholder.png' %}" onerror="this.src='https://ui-avatars.com/api/?name={{ lead.first_name }}+{{ lead.last_name }}&background=random'" class="rounded-circle" width="40" height="40">
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="message-bubble">
+                                    <p class="mb-0 text-dark">{{ lead.message|linebreaksbr }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-sticky-note me-2 text-warning"></i>Notatki wewnętrzne</h6>
+                        <form method="post">
+                            {% csrf_token %}
+                            <textarea name="admin_notes" class="form-control bg-light border-0 mb-3" rows="3" placeholder="Wpisz notatkę o kliencie (np. umówiony na jazdę próbną)...">{{ lead.admin_notes }}</textarea>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <select name="status" class="form-select w-auto fw-bold">
+                                    <option value="NEW" {% if lead.status == 'NEW' %}selected{% endif %}>Nowy</option>
+                                    <option value="CONTACTED" {% if lead.status == 'CONTACTED' %}selected{% endif %}>W kontakcie</option>
+                                    <option value="SOLD" {% if lead.status == 'SOLD' %}selected{% endif %}>Kupił Auto</option>
+                                    <option value="CLOSED" {% if lead.status == 'CLOSED' %}selected{% endif %}>Zamknięty (Brak zakupu)</option>
+                                </select>
+                                <button type="submit" class="btn btn-primary fw-bold">Zapisz Zmiany</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-header bg-white border-0 py-3 px-4">
+                        <h6 class="fw-bold mb-0 text-uppercase text-muted small">Dotyczy pojazdu</h6>
+                    </div>
+                    {% if lead.vehicle %}
+                    <div class="position-relative">
+                        {% if lead.vehicle.main_image %}
+                            <img src="{{ lead.vehicle.main_image.url }}" class="w-100" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                            <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 200px;">Brak foto</div>
+                        {% endif %}
+                        <a href="{{ lead.vehicle.get_absolute_url }}" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm rounded-circle" target="_blank">
+                            <i class="fas fa-external-link-alt"></i>
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-1">{{ lead.vehicle.make.name }} {{ lead.vehicle.model.name }}</h5>
+                        <p class="text-muted small mb-3">{{ lead.vehicle.year }} • {{ lead.vehicle.mileage }} km</p>
+                        
+                        <div class="d-grid gap-2">
+                            <h4 class="text-primary fw-bold text-center mb-3">{{ lead.vehicle.price|floatformat:0 }} PLN</h4>
+                            <a href="tel:{{ lead.phone }}" class="btn btn-success fw-bold">
+                                <i class="fas fa-phone-alt me-2"></i> Zadzwoń do Klienta
+                            </a>
+                            <a href="mailto:{{ lead.email }}" class="btn btn-outline-dark fw-bold">
+                                <i class="fas fa-envelope me-2"></i> Wyślij E-mail
+                            </a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="card-body text-center text-muted">
+                        <i class="fas fa-ban fa-2x mb-2"></i>
+                        <p>Pojazd został usunięty z bazy.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

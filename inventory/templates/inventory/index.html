@@ -1,173 +1,135 @@
 {% extends 'inventory/base.html' %}
 {% load static %}
-
-{% block title %}Strona Główna - {{ block.super }}{% endblock %}
+{% load humanize %}
 
 {% block content %}
 
-{% if featured_vehicles %}
-<section class="home-hero">
-    <div id="heroCarousel" class="carousel slide home-hero__carousel" data-bs-ride="carousel">
-        
-        <div class="carousel-indicators">
-            {% for car in featured_vehicles %}
-            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ forloop.counter0 }}" 
-                    class="{% if forloop.first %}active{% endif %}" aria-current="true"></button>
-            {% endfor %}
-        </div>
-
-        <div class="carousel-inner home-hero__inner">
-            {% for car in featured_vehicles %}
-            <div class="carousel-item home-hero__item {% if forloop.first %}active{% endif %}">
-                
-                <div class="home-hero__media">
-                    {% if car.main_image %}
-                        <img src="{{ car.main_image.url }}" class="home-hero__img" alt="{{ car.title }}">
-                    {% else %}
-                        <div class="home-hero__placeholder">
-                            <i class="fas fa-car fa-3x"></i>
-                        </div>
-                    {% endif %}
-                    <div class="home-hero__overlay"></div>
-                </div>
-                
-                <div class="home-hero__content container">
-                    <div class="home-hero__text-box">
-                        <span class="home-hero__badge">Hit Tygodnia</span>
-                        <h1 class="home-hero__title">{{ car.make.name }} {{ car.model.name }}</h1>
-                        
-                        <div class="home-hero__price-box">
-                            <span class="home-hero__price">{{ car.price|floatformat:0 }} PLN</span>
-                        </div>
-                        
-                        <ul class="home-hero__specs">
-                            <li>{{ car.year }}</li>
-                            <li>{{ car.mileage }} km</li>
-                            <li>{{ car.fuel_type }}</li>
-                        </ul>
-                        
-                        <a href="{{ car.get_absolute_url }}" class="btn-otomoto-primary" style="width: auto; display: inline-block; padding: 12px 35px;">
-                            Zobacz Ofertę <i class="fas fa-arrow-right ms-2"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-
-        <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-        </button>
-        <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
-            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-        </button>
-    </div>
-</section>
-{% endif %}
-
-<section class="home-search">
+<section class="hero-section">
     <div class="container">
-        <div class="home-search__card">
-            <div class="home-search__header">
-                <h2><i class="fas fa-search text-primary me-2"></i> Znajdź samochód</h2>
-            </div>
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-5 mb-lg-0">
+                <span class="hero-tag"><i class="fas fa-tag me-2"></i>DLA KUPUJĄCYCH</span>
+                
+                <h1 class="display-3 fw-bold text-dark mb-4" style="line-height: 1.1;">
+                    Znajdź Swoją <br>
+                    <span style="color: var(--primary-blue);">Idealną Trasę</span>
+                </h1>
+                
+                <p class="lead text-muted mb-5">
+                    Przeglądaj tysiące zweryfikowanych ogłoszeń od zaufanych dealerów.
+                    Przejrzyste ceny, szybkie finansowanie i bezpieczne transakcje.
+                </p>
 
-            <form action="{% url 'search' %}" method="get" class="home-search__form">
-                <div class="row g-3">
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label small fw-bold text-muted">MARKA</label>
-                        <select name="make" class="form-select" id="id_make_search">
-                            <option value="">Wszystkie marki</option>
-                            {% for make in makes %}
-                            <option value="{{ make.id }}">{{ make.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label small fw-bold text-muted">MODEL</label>
-                        <select name="model" class="form-select" id="id_model_search">
-                            <option value="">Wybierz markę</option>
-                        </select>
-                    </div>
-                    <div class="col-lg-2 col-md-6">
-                        <label class="form-label small fw-bold text-muted">ROCZNIK OD</label>
-                        <input type="number" name="year_min" class="form-control" placeholder="np. 2015">
-                    </div>
-                    <div class="col-lg-2 col-md-6">
-                        <label class="form-label small fw-bold text-muted">CENA DO</label>
-                        <input type="number" name="price_max" class="form-control" placeholder="PLN">
-                    </div>
-                    <div class="col-lg-2 col-md-12 d-flex align-items-end">
-                        <button type="submit" class="btn-otomoto-primary">
-                            SZUKAJ
-                        </button>
-                    </div>
-                </div>
-            </form>
-
-            <div class="home-search__brands">
-                <span class="text-uppercase fw-bold text-muted me-3 small">Popularne:</span>
-                <div class="d-inline-flex flex-wrap gap-2">
-                    {% for make in makes|slice:":6" %}
-                    <a href="{% url 'search' %}?make={{ make.id }}" class="btn btn-sm btn-light border">
-                        {{ make.name }}
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="{% url 'vehicle_list' %}" class="btn btn-drupeo btn-lg">
+                        Przeglądaj Ofertę <i class="fas fa-arrow-right ms-2"></i>
                     </a>
-                    {% endfor %}
+                    <a href="#quick-search" class="btn btn-drupeo-outline btn-lg">
+                        <i class="fas fa-search me-2"></i> Szybkie szukanie
+                    </a>
+                </div>
+
+                <div class="row mt-5">
+                    <div class="col-auto">
+                        <h4 class="fw-bold mb-0">15k+</h4>
+                        <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Aktywnych Ofert</small>
+                    </div>
+                    <div class="col-auto border-start ps-4">
+                        <h4 class="fw-bold mb-0">100%</h4>
+                        <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Zweryfikowanych</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 position-relative">
+                {% if featured_vehicles %}
+                     <img src="{{ featured_vehicles.0.main_image.url }}" class="img-fluid rounded-4 shadow-lg" alt="Hero Car">
+                {% else %}
+                    <div class="bg-light rounded-4 d-flex align-items-center justify-content-center text-muted" style="height: 400px;">
+                        <i class="fas fa-car fa-5x"></i>
+                    </div>
+                {% endif %}
+                
+                <div class="position-absolute bottom-0 start-0 bg-dark text-white p-3 rounded-3 shadow mb-4 ms-n4 d-none d-md-block" style="max-width: 200px;">
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="fas fa-headset text-primary me-2"></i> <span class="fw-bold">Wsparcie 24/7</span>
+                    </div>
+                    <small class="text-white-50" style="font-size: 0.75rem;">Jesteśmy tu, aby pomóc Ci w zakupie.</small>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<section class="home-latest">
+<section class="py-5 bg-light">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="fw-bold m-0">Najnowsze w ofercie</h2>
-            <a href="{% url 'search' %}" class="btn-otomoto-outline" style="width: auto;">Zobacz wszystkie</a>
+        <div class="d-flex justify-content-between align-items-end mb-5">
+            <div>
+                <h3 class="fw-bold mb-1">Wyróżnione oferty</h3>
+                <p class="text-muted mb-0">Ręcznie wybrane pojazdy ze zweryfikowaną historią.</p>
+            </div>
+            
+            <div class="d-flex gap-2">
+                <button class="btn btn-white border rounded-circle shadow-sm" style="width: 40px; height: 40px;"><i class="fas fa-chevron-left"></i></button>
+                <button class="btn btn-dark rounded-circle shadow-sm" style="width: 40px; height: 40px;"><i class="fas fa-chevron-right"></i></button>
+            </div>
         </div>
 
         <div class="row g-4">
-            {% for vehicle in recent_vehicles %}
-            <div class="col-md-6 col-lg-4">
-                <div class="vehicle-card-index h-100">
-                    <div class="card-img-wrapper">
+            {% for vehicle in recent_vehicles|slice:":4" %}
+            <div class="col-md-6 col-lg-3">
+                <div class="vehicle-card h-100">
+                    <div class="vehicle-img-container">
+                        <span class="badge-certified">Zweryfikowany</span>
+                        <button class="btn-favorite"><i class="far fa-heart"></i></button>
                         <a href="{{ vehicle.get_absolute_url }}">
                             {% if vehicle.main_image %}
                                 <img src="{{ vehicle.main_image.url }}" alt="{{ vehicle.title }}">
                             {% else %}
-                                <div class="d-flex align-items-center justify-content-center bg-secondary text-white h-100">Brak Foto</div>
+                                <div class="bg-secondary w-100 h-100"></div>
                             {% endif %}
                         </a>
-                        <span class="badge bg-dark position-absolute top-0 end-0 m-3">{{ vehicle.year }}</span>
                     </div>
-                    <div class="card-body">
-                        <h5><a href="{{ vehicle.get_absolute_url }}">{{ vehicle.make }} {{ vehicle.model }}</a></h5>
-                        <p class="text-muted small">{{ vehicle.version }}</p>
-                        <div class="card-footer bg-white border-0 p-0 pt-3 d-flex justify-content-between align-items-center">
-                            <span class="price-tag">{{ vehicle.price|floatformat:0 }} PLN</span>
-                            <span class="location-tag text-muted"><i class="fas fa-road"></i> {{ vehicle.mileage }} km</span>
+                    
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-1 text-truncate">{{ vehicle.year }} {{ vehicle.make.name }} {{ vehicle.model.name }}</h6>
+                        <div class="text-muted small mb-2 text-truncate">{{ vehicle.version|default:"Wersja podstawowa" }}</div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-primary fw-bold">{{ vehicle.price|floatformat:0 }} PLN</span>
                         </div>
+                        
+                        <div class="d-flex justify-content-between border-top pt-2">
+                            <div class="text-center">
+                                <i class="fas fa-tachometer-alt text-muted small mb-1 d-block"></i>
+                                <small class="fw-bold" style="font-size: 0.7rem;">{{ vehicle.mileage|intcomma }}</small>
+                            </div>
+                            <div class="text-center">
+                                <i class="fas fa-gas-pump text-muted small mb-1 d-block"></i>
+                                <small class="fw-bold" style="font-size: 0.7rem;">{{ vehicle.fuel_type.name|default:"Pb" }}</small>
+                            </div>
+                            <div class="text-center">
+                                <i class="fas fa-cogs text-muted small mb-1 d-block"></i>
+                                <small class="fw-bold" style="font-size: 0.7rem;">Auto</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer bg-white border-top p-2 d-flex align-items-center">
+                         <div class="bg-light rounded-circle me-2" style="width: 24px; height: 24px;"></div> 
+                         <small class="text-muted" style="font-size: 0.75rem;">Drupeo Verified</small>
+                         <i class="fas fa-map-marker-alt ms-auto text-muted small"></i>
+                         <small class="text-muted ms-1" style="font-size: 0.7rem;">12 km</small>
                     </div>
                 </div>
             </div>
-            {% empty %}
-                <div class="col-12 text-center py-5">Brak aut do wyświetlenia.</div>
             {% endfor %}
+        </div>
+        
+        <div class="text-center mt-5">
+            <a href="{% url 'vehicle_list' %}" class="btn btn-drupeo">Zobacz całą ofertę</a>
         </div>
     </div>
 </section>
-
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script>
-    $("#id_make_search").change(function () {
-        var url = "{% url 'ajax_load_models' %}";  
-        var makeId = $(this).val();  
-        $.ajax({
-            url: url,
-            data: { 'make': makeId },
-            success: function (data) { $("#id_model_search").html(data); }
-        });
-    });
-</script>
 
 {% endblock %}

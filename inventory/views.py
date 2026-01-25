@@ -1,618 +1,574 @@
+# inventory/views.py
+# --- 1. IMPORTY STANDARDOWE ---
 import os
+import io
+import tempfile
 import datetime
 from decimal import Decimal
-from django.conf import settings
-from django.http import HttpResponse, JsonResponse
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib import messages
-from django.core.paginator import Paginator
-from django.contrib.auth.models import User
-from django.contrib.auth.decorators import login_required
-from django.db.models import Sum, Count, Q
+
+# --- 2. IMPORTY ZEWNĘTRZNE ---
+import openpyxl
+import qrcode
 from fpdf import FPDF
 
-# 👇 TUTAJ SĄ WSZYSTKIE TWOJE MODELE (ŁĄCZNIE Z NOWYMI SŁOWNIKAMI) 👇
+# --- 3. DJANGO ---
+from django.conf import settings
+from django.utils import timezone
+from django.utils.html import strip_tags
+from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
+from django.shortcuts import render, get_object_or_404, redirect
+from django.template.loader import render_to_string
+from django.contrib import messages
+from django.db.models import Sum, Count, Q, F
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
+
+# --- 4. IMPORTY LOKALNE ---
 from .models import (
     Vehicle, VehicleImage, Lead, UserProfile, Branch, Reservation, 
     CarMake, CarModel, FuelType, GearboxType, BodyType
 )
-from .forms import ContactForm, FinancingForm
+from .forms import (
+    ClientRegistrationForm, ContactForm, FinancingForm
+)
 
+from django.contrib.auth import login, authenticate
 
-# --- 1. STRONA GŁÓWNA (Z FILTRAMI) ---
+# ==========================================
+# SEKCJA 1: STRONA GŁÓWNA I LISTY
+# ==========================================
+
 def index(request):
-    makes = CarMake.objects.all()
+    all_vehicles = Vehicle.objects.all().order_by('-created_at')
     
-    # 1. Pobieramy auta do SLIDERA (Wyróżnione + Na placu)
-    featured_vehicles = Vehicle.objects.filter(is_featured=True, status='ON_YARD').order_by('-created_at')[:5]
+    recent_vehicles = all_vehicles[:6]
+    featured_vehicles = all_vehicles[:3]
     
-    # --- POPRAWKA DLA MARIADB ---
-    # Zamiast przekazywać QuerySet (co tworzy podzapytanie SQL z LIMIT),
-    # zamieniamy to na zwykłą listę ID w Pythonie (np. [1, 5, 8]).
-    # values_list('id', flat=True) pobiera same numerki ID.
-    featured_ids = list(featured_vehicles.values_list('id', flat=True))
-    
-    # 2. Pobieramy "Najnowsze oferty" wykluczając te ID, które pobraliśmy wyżej
-    recent_vehicles = Vehicle.objects.filter(status='ON_YARD').exclude(id__in=featured_ids).order_by('-created_at')[:6]
+    available_makes = CarMake.objects.filter(vehicle__in=all_vehicles).distinct()
 
     context = {
-        'makes': makes,
-        'featured_vehicles': featured_vehicles,
         'recent_vehicles': recent_vehicles,
+        'featured_vehicles': featured_vehicles,
+        'available_makes': available_makes,
+        'selected_make': None,
+        'selected_price': '',
+        'selected_year': '',
     }
     return render(request, 'inventory/index.html', context)
 
-# --- 2. WYNIKI WYSZUKIWANIA (Opcjonalny widok, jeśli używasz osobnego) ---
-def search_results(request):
-    queryset = Vehicle.objects.filter(status='ON_YARD')
+def vehicle_list(request):
+    # Używamy prefetch_related dla optymalizacji galerii
+    vehicles = Vehicle.objects.prefetch_related('images').all().order_by('-created_at')
+
+    # Filtrowanie
     make_id = request.GET.get('make')
-    model_id = request.GET.get('model')
+    if make_id and make_id != "":
+        vehicles = vehicles.filter(make_id=make_id)
 
-    if make_id:
-        queryset = queryset.filter(make_id=make_id)
-    if model_id:
-        queryset = queryset.filter(model_id=model_id)
+    price_max = request.GET.get('price_max')
+    if price_max and price_max != "":
+        try:
+            vehicles = vehicles.filter(price__lte=float(price_max))
+        except ValueError:
+            pass
 
-    context = {
-        'vehicles': queryset
-    }
-    return render(request, 'inventory/search_results.html', context)
+    year_min = request.GET.get('year_min')
+    if year_min and year_min != "":
+        try:
+            vehicles = vehicles.filter(year__gte=int(year_min))
+        except ValueError:
+            pass
 
-# --- 3. SZCZEGÓŁY POJAZDU (LEADY + MAILE) ---
-def vehicle_detail(request, slug):
-    vehicle = get_object_or_404(Vehicle, slug=slug)
-    
-    # 1. Obsługa formularza (POST - zapisanie, GET - pusty formularz)
-    if request.method == 'POST':
-        form = ContactForm(request.POST)
-        if form.is_valid():
-            lead = form.save(commit=False)
-            lead.vehicle = vehicle # Przypisujemy zapytanie do tego konkretnego auta
-            lead.save()
-            messages.success(request, "Twoje zapytanie zostało wysłane!")
-            return redirect('vehicle_detail', slug=slug)
-    else:
-        form = ContactForm() # <--- Pusty formularz przy wejściu na stronę
-
-    # 2. Logika podobnych ofert
-    price_min = vehicle.price * Decimal('0.8')
-    price_max = vehicle.price * Decimal('1.2')
-    
-    similar_vehicles = Vehicle.objects.filter(status='ON_YARD').filter(
-        Q(make=vehicle.make) | Q(price__range=(price_min, price_max))
-    ).exclude(id=vehicle.id).order_by('-created_at')[:3]
+    available_makes = CarMake.objects.filter(vehicle__in=Vehicle.objects.all()).distinct()
 
     context = {
-        'vehicle': vehicle,
-        'similar_vehicles': similar_vehicles,
-        'form': form, # <--- KLUCZOWE: Przekazujemy formularz do szablonu!
+        'vehicles': vehicles,
+        'available_makes': available_makes,
     }
-    return render(request, 'inventory/vehicle_detail.html', context)
+    return render(request, 'inventory/vehicle_list.html', context)
 
-# --- 4. API DLA JAVASCRIPTU ---
-def get_models_ajax(request, make_id):
-    models = CarModel.objects.filter(make_id=make_id).order_by('name').values('id', 'name')
-    return JsonResponse(list(models), safe=False)
-
-# --- 5. GENEROWANIE PDF OFERTY (DYNAMICZNE Z BAZY) ---
-def generate_offer_pdf(request, slug):
-    vehicle = get_object_or_404(Vehicle, slug=slug)
-    branch = vehicle.branch # <--- POBIERAMY ODDZIAŁ
-    
-    pdf = FPDF('P', 'mm', 'A4')
-    
-    # Ładowanie polskiej czcionki
-    font_path = os.path.join(settings.BASE_DIR, 'inventory/fonts/custom_font.ttf')
-    # Sprawdzamy czy plik istnieje, żeby nie wywaliło błędu 500
-    if os.path.exists(font_path):
-        pdf.add_font('PolskiFont', '', font_path, uni=True)
-        main_font = 'PolskiFont'
-    else:
-        main_font = 'Arial' # Fallback
-    
-    pdf.add_page()
-
-    # --- LOGO ODDZIAŁU W NAGŁÓWKU ---
-    header_height = 20
-    
-    # Jeśli oddział ma logo -> wstawiamy obrazek
-    if branch and branch.logo:
-        logo_path = os.path.join(settings.MEDIA_ROOT, branch.logo.name)
-        if os.path.exists(logo_path):
-            # Wstawiamy logo w lewym górnym rogu (x=10, y=10, szerokość=50mm)
-            pdf.image(logo_path, x=10, y=10, w=50)
-            
-            # Dane kontaktowe obok loga (z prawej strony)
-            pdf.set_xy(70, 10) # Przesuwamy kursor w prawo
-            pdf.set_font(main_font, '', 10)
-            
-            contact_info = f"{branch.name}\n{branch.address or branch.city}\nTel: {branch.phone}"
-            pdf.multi_cell(0, 5, contact_info, align='R')
-            
-            # Przesuwamy kursor w dół poniżej loga
-            pdf.ln(15)
-        else:
-            # Fallback (jak plik nie istnieje)
-            pdf.set_font(main_font, '', 20)
-            pdf.cell(0, 10, branch.name.upper(), new_x="LMARGIN", new_y="NEXT", align='C')
-            pdf.ln(5)
-    else:
-        # Brak oddziału / Brak loga -> Tekst
-        pdf.set_font(main_font, '', 20)
-        pdf.cell(0, 10, "DRUPEO KOMIS", new_x="LMARGIN", new_y="NEXT", align='C')
-        pdf.set_font(main_font, '', 10)
-        pdf.cell(0, 10, "www.drupeo.pl", new_x="LMARGIN", new_y="NEXT", align='C')
-        pdf.ln(5)
-    
-    # --- DYNAMICZNY NAGŁÓWEK ---
-    if branch:
-        header_title = branch.name.upper()
-        # Budujemy string adresowy
-        addr = branch.address if branch.address else branch.city
-        tel = branch.phone if branch.phone else "Brak numeru"
-        header_sub = f"{addr} | Tel: {tel}"
-    else:
-        header_title = "DRUPEO KOMIS - CENTRALA"
-        header_sub = "www.drupeo.pl | Tel: 519 022 421"
-
-    pdf.set_font(main_font, '', 20)
-    pdf.cell(0, 10, header_title, new_x="LMARGIN", new_y="NEXT", align='C')
-    
-    pdf.set_font(main_font, '', 10)
-    pdf.cell(0, 10, header_sub, new_x="LMARGIN", new_y="NEXT", align='C')
-    pdf.ln(5)
-
-    # Tytuł
-    pdf.set_font(main_font, '', 16)
-    title = f"{vehicle.make.name} {vehicle.model.name} ({vehicle.year})"
-    pdf.cell(0, 10, title, new_x="LMARGIN", new_y="NEXT", align='C')
-
-    # Cena
-    pdf.set_font(main_font, '', 24)
-    pdf.set_text_color(220, 50, 50)
-    pdf.cell(0, 15, f"{vehicle.price} PLN", new_x="LMARGIN", new_y="NEXT", align='C')
-    pdf.set_text_color(0, 0, 0)
-    pdf.ln(5)
-
-    # Zdjęcie
-    if vehicle.main_image:
-        image_path = os.path.join(settings.MEDIA_ROOT, vehicle.main_image.name)
-        if os.path.exists(image_path):
-            try:
-                # Centrowanie zdjęcia (A4=210mm, marginesy domyślne to 10mm, w=160mm)
-                # x = (210 - 160) / 2 = 25
-                pdf.image(image_path, x=25, w=160)
-                pdf.ln(10)
-            except Exception:
-                pass
-
-    # Tabela
-    pdf.ln(5)
-    pdf.set_font(main_font, '', 12)
-    pdf.cell(0, 10, 'Szczegóły pojazdu:', new_x="LMARGIN", new_y="NEXT")
-    
-    # Przygotowanie danych (obsługa None/Null)
-    fuel_name = vehicle.fuel_type.name if vehicle.fuel_type else "-"
-    loc_name = branch.city if branch else "Centrala"
-
-    details = [
-        ("Marka", str(vehicle.make.name)),
-        ("Model", str(vehicle.model.name)),
-        ("Rok produkcji", str(vehicle.year)),
-        ("Przebieg", f"{vehicle.mileage} km"),
-        ("Pojemność", f"{vehicle.capacity} cm3"),
-        ("Paliwo", str(fuel_name)),
-        ("Lokalizacja", str(loc_name)), # <--- DYNAMICZNA LOKALIZACJA
-    ]
-
-    for label, value in details:
-        pdf.set_font(main_font, '', 11)
-        pdf.set_fill_color(240, 240, 240)
-        pdf.cell(60, 8, label, border=1, fill=True)
-        pdf.set_font(main_font, '', 11)
-        pdf.cell(0, 8, value, border=1, new_x="LMARGIN", new_y="NEXT")
-
-    # Stopka
-    pdf.set_y(-30)
-    pdf.set_font(main_font, '', 8)
-    pdf.set_text_color(128, 128, 128)
-    pdf.cell(0, 10, f"Oferta wygenerowana przez: {header_title}", align='C')
-
-    response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
-    filename = f"Oferta_{vehicle.slug}.pdf"
-    response['Content-Disposition'] = f'attachment; filename="{filename}"'
-    
-    return response
-
-# --- 6. GENEROWANIE UMOWY (DYNAMICZNE Z BAZY) ---
-def generate_agreement_pdf(request, slug):
-    vehicle = get_object_or_404(Vehicle, slug=slug)
-    branch = vehicle.branch # <--- POBIERAMY ODDZIAŁ
-    
-    pdf = FPDF('P', 'mm', 'A4')
-    font_path = os.path.join(settings.BASE_DIR, 'inventory/fonts/custom_font.ttf')
-    
-    if os.path.exists(font_path):
-        pdf.add_font('PolskiFont', '', font_path, uni=True)
-        main_font = 'PolskiFont'
-    else:
-        main_font = 'Arial'
-
-    pdf.add_page()
-    # --- LOGO ODDZIAŁU W NAGŁÓWKU ---
-    header_height = 20
-    
-    # Jeśli oddział ma logo -> wstawiamy obrazek
-    if branch and branch.logo:
-        logo_path = os.path.join(settings.MEDIA_ROOT, branch.logo.name)
-        if os.path.exists(logo_path):
-            # Wstawiamy logo w lewym górnym rogu (x=10, y=10, szerokość=50mm)
-            pdf.image(logo_path, x=10, y=10, w=50)
-            
-            # Dane kontaktowe obok loga (z prawej strony)
-            pdf.set_xy(70, 10) # Przesuwamy kursor w prawo
-            pdf.set_font(main_font, '', 10)
-            
-            contact_info = f"{branch.name}\n{branch.address or branch.city}\nTel: {branch.phone}"
-            pdf.multi_cell(0, 5, contact_info, align='R')
-            
-            # Przesuwamy kursor w dół poniżej loga
-            pdf.ln(15)
-        else:
-            # Fallback (jak plik nie istnieje)
-            pdf.set_font(main_font, '', 20)
-            pdf.cell(0, 10, branch.name.upper(), new_x="LMARGIN", new_y="NEXT", align='C')
-            pdf.ln(5)
-    else:
-        # Brak oddziału / Brak loga -> Tekst
-        pdf.set_font(main_font, '', 20)
-        pdf.cell(0, 10, "DRUPEO KOMIS", new_x="LMARGIN", new_y="NEXT", align='C')
-        pdf.set_font(main_font, '', 10)
-        pdf.cell(0, 10, "www.drupeo.pl", new_x="LMARGIN", new_y="NEXT", align='C')
-        pdf.ln(5)
-    
-    # TYTUŁ
-    pdf.set_font(main_font, '', 16)
-    pdf.cell(0, 10, 'UMOWA KUPNA - SPRZEDAŻY POJAZDU', new_x="LMARGIN", new_y="NEXT", align='C')
-    pdf.ln(5)
-
-    # DATA I MIEJSCE
-    pdf.set_font(main_font, '', 11)
-    today = datetime.date.today().strftime("%d.%m.%Y")
-    
-    # Dynamiczne miasto
-    city = branch.city if branch else "Oleśnica"
-    
-    pdf.cell(0, 10, f'Zawarta w dniu {today}, w miejscowości: {city}', new_x="LMARGIN", new_y="NEXT", align='R')
-    pdf.ln(5)
-
-    # --- STRONY UMOWY (SPRZEDAJĄCY Z BAZY) ---
-    pdf.set_font(main_font, '', 12)
-    pdf.cell(0, 10, 'SPRZEDAJĄCY:', new_x="LMARGIN", new_y="NEXT", align='L')
-    pdf.set_font(main_font, '', 11)
-    
-    if branch:
-        # Budujemy wizytówkę firmy z modelu Branch
-        seller_info = f"{branch.name}\n"
-        if branch.address:
-            seller_info += f"{branch.address}\n"
-        seller_info += f"{branch.city}"
-        
-        # Jeśli jest NIP w bazie, dodaj go
-        if branch.nip:
-            seller_info += f"\nNIP: {branch.nip}"
-            
-        if branch.phone:
-            seller_info += f"\nTel: {branch.phone}"
-    else:
-        seller_info = "Drupeo Komis (Centrala)\nBrak przypisanego oddziału\nUzupełnij dane w Panelu Admina"
-
-    pdf.multi_cell(0, 6, seller_info)
-    pdf.ln(5)
-
-    pdf.set_font(main_font, '', 12)
-    pdf.cell(0, 10, 'KUPUJĄCY:', new_x="LMARGIN", new_y="NEXT", align='L')
-    pdf.set_font(main_font, '', 11)
-    pdf.multi_cell(0, 8, "Imię i Nazwisko: ............................................................................................\nAdres: ..................................................................................................................\nPESEL / NIP: ........................................................................................................")
-    pdf.ln(5)
-
-    # --- §1 PRZEDMIOT UMOWY ---
-    pdf.set_font(main_font, '', 12)
-    pdf.cell(0, 10, '§1', new_x="LMARGIN", new_y="NEXT", align='C')
-    
-    pdf.set_font(main_font, '', 11)
-    text_p1 = f"""Sprzedający oświadcza, że jest właścicielem pojazdu marki {vehicle.make.name} {vehicle.model.name}, rok produkcji {vehicle.year}, o numerze VIN: {vehicle.vin}, przebieg: {vehicle.mileage} km."""
-    pdf.multi_cell(0, 6, text_p1)
-    pdf.ln(5)
-
-    # --- §2 CENA ---
-    pdf.set_font(main_font, '', 12)
-    pdf.cell(0, 10, '§2', new_x="LMARGIN", new_y="NEXT", align='C')
-    
-    pdf.set_font(main_font, '', 11)
-    text_p2 = f"Strony ustalają wartość przedmiotu umowy na kwotę: {vehicle.price} PLN."
-    pdf.multi_cell(0, 6, text_p2)
-    pdf.cell(0, 10, "(słownie: ........................................................................................................ )", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(5)
-
-    # --- §3 OŚWIADCZENIA ---
-    pdf.set_font(main_font, '', 12)
-    pdf.cell(0, 10, '§3', new_x="LMARGIN", new_y="NEXT", align='C')
-    
-    pdf.set_font(main_font, '', 10)
-    legal_text = """1. Sprzedający oświadcza, że pojazd jest wolny od wad prawnych oraz praw osób trzecich.
-2. Kupujący oświadcza, że stan techniczny pojazdu jest mu znany i nie wnosi do niego zastrzeżeń.
-3. W sprawach nieuregulowanych niniejszą umową mają zastosowanie przepisy Kodeksu Cywilnego."""
-    pdf.multi_cell(0, 6, legal_text)
-    pdf.ln(15)
-
-    # --- PODPISY ---
-    pdf.cell(90, 10, ".............................................", align='C')
-    pdf.cell(90, 10, ".............................................", new_x="LMARGIN", new_y="NEXT", align='C')
-    
-    pdf.cell(90, 5, "Sprzedający", align='C')
-    pdf.cell(90, 5, "Kupujący", new_x="LMARGIN", new_y="NEXT", align='C')
-
-    response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
-    filename = f"Umowa_{vehicle.slug}.pdf"
-    response['Content-Disposition'] = f'attachment; filename="{filename}"'
-    
-    return response
-
-    # --- 7. STRONA KONTAKTOWA (LISTA ODDZIAŁÓW) ---
-def contact_view(request):
-    # Pobieramy wszystkie oddziały z bazy
-    branches = Branch.objects.all()
-    
-    context = {
-        'branches': branches
-    }
-    return render(request, 'inventory/contact.html', context)
-
-    # --- 8. STRONA FINANSOWANIA ---
-# --- Pamiętaj o imporcie na górze pliku: from .forms import FinancingForm ---
-
-def financing_view(request):
-    if request.method == 'POST':
-        form = FinancingForm(request.POST)
-        if form.is_valid():
-            # 1. Tworzymy obiekt Lead, ale jeszcze nie zapisujemy do bazy
-            lead = form.save(commit=False)
-            
-            # 2. Pobieramy dane z dodatkowych pól
-            f_type = form.cleaned_data['financing_type']
-            own = form.cleaned_data['own_contribution']
-            period = form.cleaned_data['period']
-            link = form.cleaned_data['vehicle_link'] or "Brak linku"
-            
-            # 3. Budujemy treść wiadomości dla Handlowca
-            lead.message = f"""
-            --- ZAPYTANIE O FINANSOWANIE ---
-            Rodzaj: {f_type}
-            Wpłata własna: {own}
-            Okres: {period}
-            Link do auta: {link}
-            --------------------------------
-            Wygenerowano z formularza kalkulatora.
-            """
-            
-            # 4. Ustawiamy status i zapisujemy
-            lead.status = 'NEW'
-            lead.save()
-            
-            messages.success(request, "Twój wniosek o wycenę finansowania został wysłany! Skontaktujemy się wkrótce.")
-            return redirect('financing')
-    else:
-        form = FinancingForm()
-
-    return render(request, 'inventory/financing.html', {'form': form})
-
-# --- 9. AJAX / HTMX: Ładowanie modeli ---
-def load_models(request):
-    make_id = request.GET.get('make')
-    if make_id:
-        models = CarModel.objects.filter(make_id=make_id).order_by('name')
-    else:
-        models = CarModel.objects.none()
-    
-    # Zwracamy mały fragment HTML z opcjami <option>...</option>
-    return render(request, 'inventory/partials/model_dropdown_list_options.html', {'models': models})
-
-
-# --- 10. STRONA WYNIKÓW WYSZUKIWANIA ---
 def search_view(request):
-    # 1. Pobierz wszystkie auta (od najnowszych)
-    vehicles = Vehicle.objects.all().order_by('-created_at')
+    vehicles = Vehicle.objects.filter(status='ON_YARD').order_by('-created_at')
 
-    # 2. STATUS (Teraz używamy poprawnego klucza ON_YARD)
-    # Odkomentuj linię poniżej, jeśli chcesz ukryć sprzedane i zarezerwowane
-    # vehicles = vehicles.filter(status='ON_YARD')
-
-    # 3. Pobierz parametry z URL
+    # Parametry
     make_id = request.GET.get('make')
     model_id = request.GET.get('model')
     price_min = request.GET.get('price_min')
     price_max = request.GET.get('price_max')
     year_min = request.GET.get('year_min')
     year_max = request.GET.get('year_max')
-    
-    # Parametry z Twoich modeli słownikowych
     mileage_min = request.GET.get('mileage_min')
     mileage_max = request.GET.get('mileage_max')
-    fuel_id = request.GET.get('fuel_type')      # ID paliwa
-    gearbox_id = request.GET.get('gearbox')     # ID skrzyni
-    body_id = request.GET.get('body_type')      # ID nadwozia
+    fuel_id = request.GET.get('fuel_type')
+    gearbox_id = request.GET.get('gearbox')
+    body_id = request.GET.get('body_type')
 
-    # 4. Filtrowanie
     if make_id: vehicles = vehicles.filter(make_id=make_id)
     if model_id: vehicles = vehicles.filter(model_id=model_id)
-    
-    # Cena i Rok
     if price_min: vehicles = vehicles.filter(price__gte=price_min)
     if price_max: vehicles = vehicles.filter(price__lte=price_max)
     if year_min: vehicles = vehicles.filter(year__gte=year_min)
     if year_max: vehicles = vehicles.filter(year__lte=year_max)
-
-    # Przebieg
     if mileage_min: vehicles = vehicles.filter(mileage__gte=mileage_min)
     if mileage_max: vehicles = vehicles.filter(mileage__lte=mileage_max)
-    
-    # Filtry słownikowe (Foreign Keys)
-    if fuel_id:
-        vehicles = vehicles.filter(fuel_type_id=fuel_id)
-        
-    if gearbox_id:
-        vehicles = vehicles.filter(gearbox_id=gearbox_id)
+    if fuel_id: vehicles = vehicles.filter(fuel_type_id=fuel_id)
+    if gearbox_id: vehicles = vehicles.filter(gearbox_id=gearbox_id)
+    if body_id: vehicles = vehicles.filter(body_type_id=body_id)
 
-    if body_id:
-        vehicles = vehicles.filter(body_type_id=body_id)
-
-    # 5. Kontekst dla szablonu
-    # Pobieramy listy opcji prosto z bazy danych
     context = {
         'vehicles': vehicles,
         'count': vehicles.count(),
-        
-        # Listy do selectów
         'makes': CarMake.objects.all(),
         'models': CarModel.objects.filter(make_id=make_id) if make_id else CarModel.objects.none(),
-        
-        # Nowe listy z Twoich modeli
         'fuel_types': FuelType.objects.all(),
         'gearbox_types': GearboxType.objects.all(),
         'body_types': BodyType.objects.all(),
     }
     return render(request, 'inventory/search_results.html', context)
 
-    # --- 11. SEO BRAND VIEW ---
-def brand_view(request, brand_name):
-    # 1. Próbujemy znaleźć markę po nazwie (ignorując wielkość liter)
-    try:
-        # iexact = case insensitive (Audi, audi, AUDI - to samo)
-        brand = CarMake.objects.get(name__iexact=brand_name)
-    except CarMake.DoesNotExist:
-        # Jeśli ktoś wpisze bzdurę (/samochody/ufoludek/), przekieruj na zwykłe szukanie
-        return redirect('search')
+# ==========================================
+# SEKCJA 2: SZCZEGÓŁY POJAZDU (FRONTEND + CRM)
+# ==========================================
 
-    # 2. Pobieramy auta tej marki (zduplikowana logika z search_view, ale uproszczona)
-    vehicles = Vehicle.objects.filter(make=brand).order_by('-created_at')
+def vehicle_detail(request, slug):
+    vehicle = get_object_or_404(Vehicle, slug=slug)
     
-    # Tutaj też możesz dodać odkomentowany filtr statusu w przyszłości
-    # vehicles = vehicles.filter(status='ON_YARD')
-
-    # 3. Przygotowujemy kontekst (taki sam jak w wyszukiwarce + obiekt marki)
-    context = {
-        'vehicles': vehicles,
-        'count': vehicles.count(),
+    # Obsługa Formularza Kontaktowego (POST)
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        email = request.POST.get('email')
+        phone = request.POST.get('phone')
+        message_content = request.POST.get('message')
         
-        # Flaga dla szablonu, żeby wiedział, że to strona SEO
-        'seo_brand': brand, 
+        if " " in name:
+            first_name, last_name = name.split(" ", 1)
+        else:
+            first_name = name
+            last_name = ""
+
+        Lead.objects.create(
+            vehicle=vehicle,
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+            phone=phone,
+            message=message_content,
+            status='NEW'
+        )
         
-        # Reszta potrzebna do Sidebar'a (żeby filtry nadal działały!)
-        'makes': CarMake.objects.all(),
-        # Wstępnie ładujemy modele tej marki do sidebara
-        'models': CarModel.objects.filter(make=brand),
-        
-        'fuel_types': FuelType.objects.all(),
-        'gearbox_types': GearboxType.objects.all(),
-        'body_types': BodyType.objects.all(),
-    }
-    
-    # 4. Używamy tego samego szablonu co wyniki wyszukiwania!
-    return render(request, 'inventory/search_results.html', context)
-
-@login_required(login_url='/admin/login/')
-def help_view(request):
-    return render(request, 'inventory/help.html')
-
-
-
-# --- DODAJ TO NA KOŃCU PLIKU ---
-
-def vehicle_list(request):
-    # 1. Pobierz wszystkie dostępne auta
-    vehicles = Vehicle.objects.filter(status='ON_YARD').order_by('-created_at')
-    
-    # 2. Sprawdź, czy w adresie jest "?caretaker=2"
-    caretaker_id = request.GET.get('caretaker')
-    caretaker = None
-    
-    if caretaker_id:
-        # filtrujemy po ID użytkownika (User), a nie Caretaker
-        vehicles = vehicles.filter(caretaker_id=caretaker_id)
-        
-        # Pobieramy obiekt Usera, żeby wyświetlić jego dane w nagłówku
-        try:
-            caretaker = User.objects.get(id=caretaker_id)
-        except User.DoesNotExist:
-            pass
+        messages.success(request, f"Dziękujemy, {first_name}! Twoja wiadomość została wysłana do opiekuna.")
+        return redirect('vehicle_detail', slug=slug)
 
     context = {
-        'vehicles': vehicles,
-        'caretaker': caretaker, # Przekazujemy Usera do szablonu
+        'vehicle': vehicle,
     }
-    return render(request, 'inventory/vehicle_list.html', context)
+    return render(request, 'inventory/vehicle_detail.html', context)
+
+# ==========================================
+# SEKCJA 3: ZARZĄDZANIE (DASHBOARD & CRM)
+# ==========================================
 
 @login_required
-def dashboard_view(request):
-    user = request.user
-    
-    # Podstawowe dane
-    vehicles = Vehicle.objects.all()
-    leads = Lead.objects.all()
-    reservations = Reservation.objects.all()
+def dashboard(request):
+    # Logika Uprawnień: Prezes vs Handlowiec
+    is_manager = request.user.is_superuser or request.user.groups.filter(name='Zarząd').exists()
 
-    # Sprawdzamy czy to PREZES / KIEROWNIK (Wymaga grupy w Adminie!)
-    is_manager = user.groups.filter(name__in=['Prezes', 'Kierownik Salonu']).exists() or user.is_superuser
-    
-    # --- FILTROWANIE DANYCH ---
-    if not is_manager:
-        # Zwykły handlowiec widzi tylko swoje
-        vehicles = vehicles.filter(caretaker=user)
-        reservations = reservations.filter(caretaker=user)
-        # Opcjonalnie: leads = leads.filter(...) jeśli dodamy pole caretaker do Lead
-    
-    # --- STATYSTYKI OGÓLNE ---
-    on_yard_count = vehicles.filter(status='ON_YARD').count()
-    total_value = vehicles.filter(status='ON_YARD').aggregate(Sum('price'))['price__sum'] or 0
-    sold_count = vehicles.filter(status='SOLD').count()
-    new_leads_count = leads.filter(status='NEW').count()
-    recent_reservations = reservations.order_by('-created_at')[:5]
-
-    # --- RAPORT DLA PREZESA (RANKING) ---
-    sales_report = []
     if is_manager:
-        # Pobieramy wszystkich pracowników
-        # (Filtrujemy userów, którzy mają jakąkolwiek sprzedaż lub auto, żeby nie pokazywać klientów)
-        sellers = User.objects.filter(is_staff=True)
-        
-        for seller in sellers:
-            # Policz sprzedane auta tego handlowca
-            seller_sold = Vehicle.objects.filter(caretaker=seller, status='SOLD').count()
-            # Policz obrót (suma cen sprzedanych)
-            seller_revenue = Vehicle.objects.filter(caretaker=seller, status='SOLD').aggregate(Sum('price'))['price__sum'] or 0
-            # Policz aktywne auta na placu
-            seller_yard = Vehicle.objects.filter(caretaker=seller, status='ON_YARD').count()
-            
-            sales_report.append({
-                'name': seller.get_full_name() or seller.username,
-                'sold': seller_sold,
-                'revenue': seller_revenue,
-                'yard': seller_yard,
-                'photo': seller.profile.photo.url if hasattr(seller, 'profile') and seller.profile.photo else None
-            })
-            
-        # Sortowanie wg ilości sprzedanych (malejąco)
-        sales_report.sort(key=lambda x: x['sold'], reverse=True)
+        base_vehicles = Vehicle.objects.all()
+    else:
+        base_vehicles = Vehicle.objects.filter(caretaker=request.user)
+
+    cars_on_yard = base_vehicles.filter(status='ON_YARD').count()
+    sold_count = base_vehicles.filter(status='SOLD').count()
+    reserved_count = base_vehicles.filter(status='RESERVED').count()
+    all_count = cars_on_yard + sold_count + reserved_count
+
+    investment_data = base_vehicles.filter(status='ON_YARD').aggregate(total=Sum('purchase_price'))
+    total_investment = investment_data['total'] if investment_data['total'] else 0
+
+    profit_data = base_vehicles.filter(status='SOLD').aggregate(
+        revenue=Sum('price'),
+        cost=Sum('purchase_price')
+    )
+    revenue = profit_data['revenue'] or 0
+    cost = profit_data['cost'] or 0
+    total_profit = revenue - cost
+
+    recent_sold = base_vehicles.filter(status='SOLD').annotate(
+        margin=F('price') - F('purchase_price')
+    ).order_by('-updated_at')[:5]
+
+    yard_percent = 0
+    if all_count > 0:
+        yard_percent = int((cars_on_yard / all_count) * 100)
 
     context = {
         'is_manager': is_manager,
-        'on_yard_count': on_yard_count,
-        'total_value': total_value,
+        'cars_on_yard': cars_on_yard,
         'sold_count': sold_count,
-        'new_leads_count': new_leads_count,
-        'recent_reservations': recent_reservations,
-        'sales_report': sales_report, # Przekazujemy raport do szablonu
+        'reserved_count': reserved_count,
+        'total_investment': total_investment,
+        'total_profit': total_profit,
+        'recent_sold': recent_sold,
+        'yard_percent': yard_percent,
     }
-    
     return render(request, 'inventory/dashboard.html', context)
+
+@login_required
+def lead_list(request):
+    is_manager = request.user.is_superuser or request.user.groups.filter(name='Zarząd').exists()
+    
+    if is_manager:
+        leads = Lead.objects.all().order_by('-created_at')
+    else:
+        leads = Lead.objects.filter(vehicle__caretaker=request.user).order_by('-created_at')
+
+    paginator = Paginator(leads, 20)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    return render(request, 'inventory/crm/lead_list.html', {'page_obj': page_obj})
+
+@login_required
+def lead_detail(request, pk):
+    user = request.user
+    is_manager = user.groups.filter(name='Zarząd').exists() or user.is_superuser
+    
+    if is_manager:
+        lead = get_object_or_404(Lead, pk=pk)
+    else:
+        lead = get_object_or_404(Lead, pk=pk, vehicle__caretaker=user)
+
+    if request.method == 'POST':
+        new_status = request.POST.get('status')
+        new_note = request.POST.get('admin_notes')
+        
+        if new_status: lead.status = new_status
+        if new_note: lead.admin_notes = new_note
+            
+        lead.save()
+        messages.success(request, "Zaktualizowano status zgłoszenia.")
+        return redirect('lead_list')
+
+    return render(request, 'inventory/crm/lead_detail.html', {'lead': lead})
+
+# ==========================================
+# SEKCJA 4: PDF & EXCEL (GENERATORY)
+# ==========================================
+
+# --- KLASA POMOCNICZA DLA WSZYSTKICH PDFÓW ---
+class DrupeoPDF(FPDF):
+    def header(self):
+        # Tutaj można w przyszłości wgrać logo z bazy danych
+        self.set_font('Arial', 'B', 15)
+        self.set_text_color(15, 23, 42) # Granatowy
+        # self.cell(0, 10, 'DRUPEO KOMIS', 0, 1, 'L') # Nazwa firmy w nagłówku
+        self.ln(10)
+
+    def footer(self):
+        self.set_y(-15)
+        self.set_font('Arial', 'I', 8)
+        self.set_text_color(128)
+        self.cell(0, 10, f'Strona {self.page_no()}/{{nb}} | Wygenerowano przez system Drupeo.pl', 0, 0, 'C')
+
+def clean_text_pdf(text):
+    """
+    Usuwa polskie znaki dla biblioteki FPDF (chyba że wgrasz font Unicode).
+    """
+    if not text: return ""
+    replacements = {
+        'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z',
+        'Ą': 'A', 'Ć': 'C', 'Ę': 'E', 'Ł': 'L', 'Ń': 'N', 'Ó': 'O', 'Ś': 'S', 'Ź': 'Z', 'Ż': 'Z',
+        '–': '-', '„': '"', '”': '"'
+    }
+    text = str(text)
+    for k, v in replacements.items():
+        text = text.replace(k, v)
+    return text.encode('latin-1', 'replace').decode('latin-1')
+
+# --- 1. OFERTA HANDLOWA (PREMIUM) ---
+def generate_offer_pdf(request, slug):
+    vehicle = get_object_or_404(Vehicle, slug=slug)
+    
+    pdf = DrupeoPDF()
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    
+    # Tytuł
+    pdf.set_font('Arial', 'B', 24)
+    pdf.set_text_color(15, 23, 42)
+    title = f"{vehicle.make.name} {vehicle.model.name} {vehicle.year}"
+    pdf.cell(0, 15, clean_text_pdf(title), 0, 1, 'L')
+    
+    # Zdjęcie
+    if vehicle.main_image:
+        try:
+            img_path = vehicle.main_image.path
+            if os.path.exists(img_path):
+                pdf.image(img_path, x=10, w=190)
+                pdf.ln(5)
+        except:
+            pdf.ln(50)
+    else:
+        pdf.ln(50)
+
+    # Cena
+    pdf.ln(5)
+    pdf.set_fill_color(240, 240, 240)
+    pdf.rect(10, pdf.get_y(), 190, 20, 'F')
+    pdf.set_xy(15, pdf.get_y() + 5)
+    pdf.set_font('Arial', 'B', 20)
+    pdf.set_text_color(200, 0, 0)
+    pdf.cell(0, 10, f"{vehicle.price:,.0f} PLN".replace(',', ' '), 0, 1, 'R')
+    pdf.ln(20)
+
+    # Specyfikacja
+    pdf.set_font('Arial', '', 12)
+    pdf.set_text_color(0)
+    specs = [
+        ('Przebieg', f"{vehicle.mileage} km"),
+        ('Paliwo', str(vehicle.fuel_type)),
+        ('Skrzynia', str(vehicle.gearbox)),
+        ('Pojemnosc', f"{vehicle.capacity} cm3" if vehicle.capacity else "-"),
+        ('Moc', f"{vehicle.power} KM" if vehicle.power else "-"),
+        ('VIN', str(vehicle.vin)),
+    ]
+
+    for label, val in specs:
+        pdf.cell(50, 8, clean_text_pdf(label), 1)
+        pdf.cell(0, 8, clean_text_pdf(val), 1, 1)
+
+    # QR Code
+    try:
+        y_qr = pdf.get_y() + 10
+        qr = qrcode.QRCode(box_size=10, border=1)
+        url = request.build_absolute_uri(vehicle.get_absolute_url())
+        qr.add_data(url)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white")
+        
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tmp:
+            img.save(tmp.name)
+            pdf.image(tmp.name, x=160, y=y_qr, w=30)
+            os.unlink(tmp.name)
+    except:
+        pass
+
+    response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="Oferta_{vehicle.id}.pdf"'
+    return response
+
+# --- 2. UMOWA KUPNA-SPRZEDAŻY ---
+def generate_agreement_pdf(request, slug):
+    vehicle = get_object_or_404(Vehicle, slug=slug)
+    branch = vehicle.branch
+
+    pdf = DrupeoPDF()
+    pdf.alias_nb_pages()
+    pdf.add_page()
+
+    # Tytuł
+    pdf.set_font('Arial', 'B', 18)
+    pdf.cell(0, 10, clean_text_pdf('UMOWA KUPNA - SPRZEDAŻY POJAZDU'), 0, 1, 'C')
+    pdf.ln(10)
+
+    # Treść
+    pdf.set_font('Arial', '', 11)
+    today = datetime.date.today().strftime("%d.%m.%Y")
+    city = clean_text_pdf(branch.city) if branch else "Olesnica"
+    
+    pdf.cell(0, 10, f"Zawarta w dniu {today}, w miejscowosci: {city}", 0, 1, 'R')
+    pdf.ln(5)
+    
+    pdf.multi_cell(0, 6, clean_text_pdf(f"""
+    SPRZEDAJACY:
+    {branch.name if branch else 'Drupeo Komis'}
+    {branch.address if branch else 'Adres oddzialu'}
+    NIP: {branch.nip if branch else '-'}
+    
+    KUPUJACY:
+    ..................................................................
+    (Imię i nazwisko / Nazwa firmy, Adres, PESEL/NIP)
+    
+    PRZEDMIOT UMOWY:
+    Pojazd marki: {vehicle.make.name} {vehicle.model.name}
+    Rok produkcji: {vehicle.year}
+    VIN: {vehicle.vin}
+    Przebieg: {vehicle.mileage} km
+    
+    CENA:
+    Strony ustalają cenę pojazdu na kwotę: {vehicle.price} PLN (brutto).
+    
+    OSWIADCZENIA:
+    1. Sprzedający oświadcza, że pojazd jest jego własnością i jest wolny od wad prawnych.
+    2. Kupujący oświadcza, że zapoznał się ze stanem technicznym pojazdu.
+    """))
+    
+    pdf.ln(20)
+    pdf.cell(90, 10, "................................", 0, 0, 'C')
+    pdf.cell(90, 10, "................................", 0, 1, 'C')
+    pdf.cell(90, 5, "SPRZEDAJACY", 0, 0, 'C')
+    pdf.cell(90, 5, "KUPUJACY", 0, 1, 'C')
+
+    response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="Umowa_{vehicle.id}.pdf"'
+    return response
+
+# --- 3. FAKTURA VAT MARŻA (PROSTA) ---
+def generate_invoice_pdf(request, slug):
+    vehicle = get_object_or_404(Vehicle, slug=slug)
+    branch = vehicle.branch
+
+    pdf = DrupeoPDF()
+    pdf.add_page()
+    
+    pdf.set_font('Arial', 'B', 20)
+    pdf.cell(0, 10, clean_text_pdf("FAKTURA VAT MARZA"), 0, 1, 'C')
+    
+    today = datetime.date.today()
+    nr = f"FV/{today.year}/{today.month}/{vehicle.id}"
+    pdf.set_font('Arial', '', 12)
+    pdf.cell(0, 10, f"Nr: {nr}", 0, 1, 'C')
+    pdf.ln(10)
+    
+    # Sprzedawca / Nabywca
+    pdf.set_font('Arial', 'B', 10)
+    pdf.cell(95, 6, "SPRZEDAWCA:", 1)
+    pdf.cell(95, 6, "NABYWCA:", 1, 1)
+    
+    pdf.set_font('Arial', '', 10)
+    seller_info = f"{branch.name}\nNIP: {branch.nip}" if branch else "Drupeo Komis"
+    pdf.multi_cell(0, 10, clean_text_pdf(f"{seller_info}\n\nNABYWCA: ......................................."))
+    
+    # Pozycje
+    pdf.ln(10)
+    pdf.set_font('Arial', 'B', 10)
+    pdf.cell(10, 8, "Lp", 1)
+    pdf.cell(100, 8, "Nazwa towaru / uslugi", 1)
+    pdf.cell(30, 8, "Ilosc", 1)
+    pdf.cell(50, 8, "Wartosc Brutto", 1, 1)
+    
+    pdf.set_font('Arial', '', 10)
+    pdf.cell(10, 8, "1", 1)
+    name = f"{vehicle.make.name} {vehicle.model.name} {vehicle.year} VIN:{vehicle.vin}"
+    pdf.cell(100, 8, clean_text_pdf(name[:50]), 1) # Przycinamy nazwę
+    pdf.cell(30, 8, "1 szt.", 1)
+    pdf.cell(50, 8, f"{vehicle.price:.2f}", 1, 1)
+    
+    # Razem
+    pdf.ln(5)
+    pdf.set_font('Arial', 'B', 12)
+    pdf.cell(140, 10, "DO ZAPLATY:", 0, 0, 'R')
+    pdf.cell(50, 10, f"{vehicle.price:.2f} PLN", 0, 1, 'R')
+
+    response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="Faktura_{vehicle.id}.pdf"'
+    return response
+
+# ==========================================
+# SEKCJA 5: EXCEL I POZOSTAŁE (AJAX, FORMULARZE)
+# ==========================================
+
+@login_required
+def export_sales_excel(request):
+    is_manager = request.user.groups.filter(name__in=['Prezes', 'Kierownik Salonu']).exists() or request.user.is_superuser
+    if not is_manager:
+        messages.error(request, "Brak uprawnień.")
+        return redirect('dashboard')
+
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    filename = f"Raport_Sprzedazy_{datetime.date.today()}.xlsx"
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Sprzedane Auta"
+
+    headers = ['Data', 'Marka', 'Model', 'VIN', 'Cena Zakupu', 'Cena Sprzedazy', 'ZYSK']
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.font = openpyxl.styles.Font(bold=True)
+
+    sold_vehicles = Vehicle.objects.filter(status='SOLD').order_by('-updated_at')
+    
+    for v in sold_vehicles:
+        purchase = v.purchase_price or 0
+        sale = v.price or 0
+        profit = sale - purchase
+        ws.append([
+            v.updated_at.strftime('%Y-%m-%d'),
+            v.make.name,
+            v.model.name,
+            v.vin,
+            purchase,
+            sale,
+            profit
+        ])
+
+    wb.save(response)
+    return response
+
+def financing_view(request):
+    if request.method == 'POST':
+        form = FinancingForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Wniosek wysłany!")
+            return redirect('financing')
+    else:
+        form = FinancingForm()
+    return render(request, 'inventory/financing.html', {'form': form})
+
+def contact_view(request):
+    branches = Branch.objects.all()
+    return render(request, 'inventory/contact.html', {'branches': branches})
+
+@login_required
+def help_view(request):
+    return render(request, 'inventory/help.html')
+
+# AJAX (Ładowanie modeli)
+def load_models(request):
+    make_id = request.GET.get('make')
+    models = CarModel.objects.filter(make_id=make_id).order_by('name') if make_id else CarModel.objects.none()
+    return render(request, 'inventory/partials/model_dropdown_list_options.html', {'models': models})
+
+def get_models_ajax(request, make_id):
+    models = list(CarModel.objects.filter(make_id=make_id).order_by('name').values('id', 'name'))
+    return JsonResponse(models, safe=False)
+
+def brand_view(request, brand_name):
+    try:
+        brand = CarMake.objects.get(name__iexact=brand_name)
+    except CarMake.DoesNotExist:
+        return redirect('search')
+    vehicles = Vehicle.objects.filter(make=brand).order_by('-created_at')
+    context = {'vehicles': vehicles, 'seo_brand': brand}
+    return render(request, 'inventory/search_results.html', context)
+
+def register_view(request):
+    if request.method == 'POST':
+        form = ClientRegistrationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            messages.success(request, "Konto utworzone!")
+            return redirect('index')
+    else:
+        form = ClientRegistrationForm()
+    return render(request, 'registration/register.html', {'form': form})
+
+@login_required
+def toggle_favorite(request, slug):
+    vehicle = get_object_or_404(Vehicle, slug=slug)
+    if vehicle.favorites.filter(id=request.user.id).exists():
+        vehicle.favorites.remove(request.user)
+    else:
+        vehicle.favorites.add(request.user)
+    return HttpResponseRedirect(request.META.get('HTTP_REFERER', '/'))
+
+@login_required
+def favorite_list(request):
+    vehicles = request.user.favorite_vehicles.all()
+    return render(request, 'inventory/favorite_list.html', {'vehicles': vehicles})

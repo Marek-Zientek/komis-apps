@@ -1,434 +1,266 @@
 {% extends 'inventory/base.html' %}
 {% load static %}
-{% load humanize %} 
+{% load humanize %}
 
-{% block title %}{{ vehicle.make }} {{ vehicle.model }} - {{ block.super }}{% endblock %}
+{% block title %}{{ vehicle.title }} - {{ block.super }}{% endblock %}
 
 {% block content %}
 
-
-<div class="container py-4">
-    
-    <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'index' %}">Strona główna</a></li>
-            <li class="breadcrumb-item"><a href="#">{{ vehicle.make }}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ vehicle.model }}</li>
-        </ol>
-    </nav>
-
-    {% if messages %}
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<div class="modal fade" id="financingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Symulacja Raty</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-        {% endfor %}
-    {% endif %}
-
-    {% if vehicle.caretaker %}
-    <div class="caretaker-interactive mb-4">
-        <div class="caretaker-card">
-            <div class="caretaker-header d-flex align-items-center p-3">
-                <div class="position-relative me-3">
-                    {% if vehicle.caretaker.profile.photo %}
-                        <img src="{{ vehicle.caretaker.profile.photo.url }}" alt="{{ vehicle.caretaker.get_full_name }}" class="caretaker-img rounded-circle" style="width: 60px; height: 60px; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
-                    {% else %}
-                        <div class="caretaker-placeholder rounded-circle bg-light d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
-                            <i class="fas fa-user text-secondary"></i>
+            <div class="modal-body p-4 text-center">
+                <div class="text-muted small mb-2">Cena pojazdu</div>
+                <h3 class="fw-bold text-primary mb-4">{{ vehicle.price|floatformat:0|intcomma }} PLN</h3>
+                
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3 border">
+                            <div class="small fw-bold">60 miesięcy</div>
+                            <div class="fs-4 fw-bold text-dark">
+                                {% widthratio vehicle.price 60 1.2 %} PLN
+                            </div>
+                            <div class="small text-muted">rata miesięczna</div>
                         </div>
-                    {% endif %}
-                    <span class="status-dot position-absolute bottom-0 start-100 translate-middle p-1 bg-success border border-light rounded-circle"></span>
-                </div>
-                <div class="flex-grow-1">
-                    <span class="text-uppercase text-primary fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">Opiekun oferty</span>
-                    <h5 class="mb-0 fw-bolder text-dark">
-                        {% if vehicle.caretaker.get_full_name %}
-                            {{ vehicle.caretaker.get_full_name }}
-                        {% else %}
-                            {{ vehicle.caretaker.username }}
-                        {% endif %}
-                    </h5>
-                    <small class="text-muted d-block" style="font-size: 0.8rem;">Kliknij, aby rozwinąć kontakt</small>
-                </div>
-                <div class="expand-icon text-muted" style="transition: transform 0.3s;">
-                    <i class="fas fa-chevron-down fa-lg"></i>
-                </div>
-            </div>
-            <div class="caretaker-details">
-                <div class="details-content p-3 pt-0 border-top mt-2">
-                    <div class="d-grid gap-2">
-                        {% if vehicle.caretaker.profile.phone %}
-                            <a href="tel:{{ vehicle.caretaker.profile.phone }}" class="btn btn-primary py-2 shadow-sm"><i class="fas fa-phone-alt me-2"></i> {{ vehicle.caretaker.profile.phone }}</a>
-                        {% else %}
-                             <button class="btn btn-secondary py-2 disabled">Brak numeru telefonu</button>
-                        {% endif %}
-                        
-                        <a href="mailto:{{ vehicle.caretaker.email }}" class="btn btn-light border py-2"><i class="fas fa-envelope me-2"></i> Napisz wiadomość</a>
-                        
-                        <a href="{% url 'vehicle_list' %}?caretaker={{ vehicle.caretaker.id }}" class="text-center text-muted small mt-2 text-decoration-none hover-underline">
-                            Zobacz inne oferty tego opiekuna <i class="fas fa-arrow-right ms-1"></i>
-                        </a>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3 border">
+                            <div class="small fw-bold">36 miesięcy</div>
+                            <div class="fs-4 fw-bold text-dark">
+                                {% widthratio vehicle.price 36 1.15 %} PLN
+                            </div>
+                            <div class="small text-muted">rata miesięczna</div>
+                        </div>
                     </div>
                 </div>
+                <p class="text-muted small">*To jest symulacja. Ostateczna oferta zależy od zdolności kredytowej.</p>
+                <a href="{% url 'contact' %}" class="btn btn-primary w-100 fw-bold rounded-3">Zapytaj o finansowanie</a>
             </div>
         </div>
     </div>
-    {% endif %}
+</div>
 
-    <div class="row">
-        <div class="col-lg-8">
+<div class="bg-light min-vh-100 py-4">
+    <div class="container">
+        
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none text-muted">Start</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'vehicle_list' %}" class="text-decoration-none text-muted">Oferta</a></li>
+                <li class="breadcrumb-item"><a href="#" class="text-decoration-none text-muted">{{ vehicle.make.name }}</a></li>
+                <li class="breadcrumb-item active text-dark fw-bold" aria-current="page">{{ vehicle.model.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="mb-4">
+            <h1 class="fw-bold text-dark mb-1">{{ vehicle.title }}</h1>
+            <div class="text-muted">
+                <i class="fas fa-map-marker-alt me-1"></i> {{ vehicle.branch.city|default:"Oddział Główny" }} &bull;
+                <i class="fas fa-clock me-1"></i> Dodano: {{ vehicle.created_at|date:"d.m.Y" }}
+            </div>
+        </div>
+
+        <div class="row g-4">
             
-            <div class="card border-0 shadow-sm mb-4 overflow-hidden">
-                {% if vehicle.main_image %}
-                    <img src="{{ vehicle.main_image.url }}" class="img-fluid w-100" alt="{{ vehicle.title }}" style="max-height: 500px; object-fit: cover;">
-                {% else %}
-                    <div class="bg-light text-center py-5">Brak zdjęcia głównego</div>
-                {% endif %}
-            </div>
-
-            {% if vehicle.images.all %}
-            <div class="row g-2 mb-4">
-                {% for img in vehicle.images.all %}
-                <div class="col-3 col-md-2">
-                    <a href="{{ img.image.url }}" target="_blank">
-                        <img src="{{ img.image.url }}" class="img-fluid rounded border" style="height: 60px; width: 100%; object-fit: cover;">
-                    </a>
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
-
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body">
-                    <h5 class="fw-bold mb-3">Najważniejsze parametry</h5>
-                    <div class="row text-center">
-                        <div class="col-4 col-md-2 mb-3">
-                            <i class="fas fa-calendar-alt text-primary fa-2x mb-2"></i>
-                            <div class="small fw-bold">{{ vehicle.year }}</div>
-                        </div>
-                        <div class="col-4 col-md-2 mb-3">
-                            <i class="fas fa-road text-primary fa-2x mb-2"></i>
-                            <div class="small fw-bold">{{ vehicle.mileage }} km</div>
-                        </div>
-                        <div class="col-4 col-md-2 mb-3">
-                            <i class="fas fa-gas-pump text-primary fa-2x mb-2"></i>
-                            <div class="small fw-bold">{{ vehicle.get_fuel_type_display }}</div>
-                        </div>
-                        <div class="col-4 col-md-2 mb-3">
-                            <i class="fas fa-cube text-primary fa-2x mb-2"></i>
-                            <div class="small fw-bold">{{ vehicle.capacity }} cm³</div>
-                        </div>
-                        <div class="col-4 col-md-2 mb-3">
-                            <i class="fas fa-tachometer-alt text-primary fa-2x mb-2"></i>
-                            <div class="small fw-bold">{{ vehicle.power }} KM</div>
-                        </div>
-                        <div class="col-4 col-md-2 mb-3">
-                            <i class="fas fa-cog text-primary fa-2x mb-2"></i>
-                            <div class="small fw-bold">{{ vehicle.get_gearbox_display }}</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <ul class="nav nav-tabs mb-3" id="carTabs" role="tablist">
-                <li class="nav-item">
-                    <button class="nav-link active" id="desc-tab" data-bs-toggle="tab" data-bs-target="#desc" type="button">Opis pojazdu</button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link" id="equip-tab" data-bs-toggle="tab" data-bs-target="#equip" type="button">Wyposażenie</button>
-                </li>
-            </ul>
-            
-            <div class="tab-content" id="carTabsContent">
-                <div class="tab-pane fade show active bg-white p-4 border border-top-0 rounded-bottom" id="desc">
-                    <div class="vehicle-description">
-                        {{ vehicle.description|safe }}
-                    </div>
-                </div>
+            <div class="col-lg-8">
                 
-                <div class="tab-pane fade bg-white p-4 border border-top-0 rounded-bottom" id="equip">
-                    {% if vehicle.equipment.exists %}
-                        {% regroup vehicle.equipment.all|dictsort:"category.name" by category as equipment_list %}
-                        <div class="accordion" id="equipmentAccordion">
-                            {% for category in equipment_list %}
-                            <div class="accordion-item border-0 mb-2 shadow-sm rounded overflow-hidden">
-                                <h2 class="accordion-header" id="heading{{ forloop.counter }}">
-                                    <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} fw-bold bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ forloop.counter }}">
-                                        {{ category.grouper }}
-                                    </button>
-                                </h2>
-                                <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#equipmentAccordion">
-                                    <div class="accordion-body bg-white">
-                                        <div class="row">
-                                            {% for item in category.list %}
-                                            <div class="col-md-6 mb-2">
-                                                <i class="fas fa-check-circle text-success me-2"></i> {{ item.name }}
-                                            </div>
-                                            {% endfor %}
-                                        </div>
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                    <div id="vehicleCarousel" class="carousel slide" data-bs-ride="carousel">
+                        <div class="carousel-inner">
+                            <div class="carousel-item active">
+                                {% if vehicle.main_image %}
+                                    <img src="{{ vehicle.main_image.url }}" class="d-block w-100" alt="{{ vehicle.title }}" style="max-height: 500px; object-fit: cover;">
+                                {% else %}
+                                    <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 400px;">
+                                        <i class="fas fa-camera fa-4x"></i>
                                     </div>
-                                </div>
+                                {% endif %}
+                            </div>
+                            {% for img in vehicle.images.all %}
+                            <div class="carousel-item">
+                                <img src="{{ img.image.url }}" class="d-block w-100" alt="Zdjęcie" style="max-height: 500px; object-fit: cover;">
                             </div>
                             {% endfor %}
                         </div>
-                    {% else %}
-                        <p class="text-muted text-center py-4">Brak szczegółowego wyposażenia.</p>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-4">
-            <div class="sticky-sidebar" style="position: sticky; top: 20px;">
-                
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-body">
-                        <h4 class="fw-bold mb-1">{{ vehicle.title }}</h4>
-                        <div class="text-muted small mb-3">
-                            {{ vehicle.make }} {{ vehicle.model }} ({{ vehicle.year }})
-                        </div>
                         
-                        <div class="mb-4">
-                            <span class="price-highlight">{{ vehicle.price|floatformat:0|intcomma }}</span>
-                            <span class="currency-suffix">PLN</span>
-                            {% if vehicle.invoice_type %}
-                                <div class="small text-muted mt-1">{{ vehicle.get_invoice_type_display }}</div>
-                            {% endif %}
-                        </div>
-
-                        <div class="mb-3">
-                            {% if vehicle.status == 'ON_YARD' %}
-                                <span class="badge bg-success">Dostępny</span>
-                            {% elif vehicle.status == 'RESERVED' %}
-                                <span class="badge bg-warning text-dark">Zarezerwowany</span>
-                            {% else %}
-                                <span class="badge bg-danger">Sprzedany</span>
-                            {% endif %}
-                        </div>
-
-                        <div class="d-grid gap-2">
-                            
-                            <div class="phone-reveal-container">
-                                <button class="btn btn-outline-primary fw-bold w-100" id="showPhoneBtn" onclick="revealPhone()">
-                                    <i class="fas fa-phone me-2"></i> Pokaż numer
-                                </button>
-                                
-                                <div id="actualPhone" class="d-none bg-primary text-white text-center py-2 rounded fw-bold fs-5">
-                                    {% if vehicle.caretaker.profile.phone %}
-                                        <a href="tel:{{ vehicle.caretaker.profile.phone }}" class="text-white text-decoration-none">
-                                            <i class="fas fa-user-tie me-2"></i> {{ vehicle.caretaker.profile.phone }}
-                                        </a>
-                                    {% elif vehicle.branch.phone %}
-                                        <a href="tel:{{ vehicle.branch.phone }}" class="text-white text-decoration-none">
-                                            <i class="fas fa-building me-2"></i> {{ vehicle.branch.phone }}
-                                        </a>
-                                    {% else %}
-                                        Brak numeru
-                                    {% endif %}
-                                </div>
-                            </div>
-
-                            <button type="button" class="btn btn-primary fw-bold" data-bs-toggle="modal" data-bs-target="#contactModal">
-                                <i class="fas fa-envelope me-2"></i> Napisz wiadomość
-                            </button>
-                        </div>
-
-<script>
-function revealPhone() {
-    var btn = document.getElementById('showPhoneBtn');
-    var numberBox = document.getElementById('actualPhone');
-    
-    if (btn && numberBox) {
-        btn.classList.add('d-none');       // Ukryj przycisk
-        numberBox.classList.remove('d-none'); // Pokaż numer
-    }
-}
-</script>
-                    </div>
-                </div>
-
-                <div class="financing-calculator bg-white p-4 rounded-3 mb-4 border shadow-sm">
-                    <div class="d-flex align-items-center mb-4 border-bottom pb-3">
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
-                            <i class="fas fa-calculator"></i>
-                        </div>
-                        <h5 class="fw-bold mb-0 text-dark">Kalkulator raty</h5>
-                    </div>
-                    
-                    <input type="hidden" id="vehiclePrice" value="{{ vehicle.price|stringformat:'f' }}">
-
-                    <div class="mb-4">
-                        <div class="d-flex justify-content-between align-items-end mb-2">
-                            <label class="small text-muted text-uppercase fw-bold">Wpłata własna</label>
-                            <div class="input-group input-group-sm w-50">
-                                <input type="number" id="ownContribution" class="form-control fw-bold text-end border-end-0" value="0" min="0" step="100" style="font-size: 1.1rem;">
-                                <span class="input-group-text bg-white border-start-0 text-muted">PLN</span>
-                            </div>
-                        </div>
-                        <input type="range" class="form-range custom-range" id="ownContributionRange" min="0" max="{{ vehicle.price|stringformat:'f' }}" value="0" step="1000">
-                    </div>
-
-                    <div class="mb-4">
-                        <div class="d-flex justify-content-between align-items-end mb-2">
-                            <label class="small text-muted text-uppercase fw-bold">Okres spłaty</label>
-                            <div class="fw-bolder text-primary fs-5">
-                                <span id="monthsDisplay">60</span> <span class="fs-6 text-muted fw-normal">mies.</span>
-                            </div>
-                        </div>
-                        <input type="range" class="form-range custom-range" id="monthsRange" min="6" max="120" value="60" step="6">
-                    </div>
-
-                    <div class="result-box bg-light rounded-3 p-3 text-center border mt-2">
-                        <div class="small text-muted text-uppercase fw-bold mb-1">Twój miesięczny koszt</div>
-                        <div class="mb-2">
-                            <span id="monthlyInstallment" class="price-highlight" style="font-size: 2rem !important;">Obliczam...</span>
-                            <span class="currency-suffix" style="font-size: 1rem;">PLN</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white fw-bold">
-                        <i class="fas fa-file-alt text-primary me-2"></i> Dokumenty
-                    </div>
-                    <div class="list-group list-group-flush">
-                        <a href="{% url 'generate_offer_pdf' vehicle.slug %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                            <span><i class="fas fa-file-pdf text-danger me-2"></i> Pobierz ofertę (PDF)</span>
-                            <i class="fas fa-download text-muted small"></i>
-                        </a>
-                        <a href="{% url 'agreement_pdf' vehicle.slug %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                            <span><i class="fas fa-file-signature text-secondary me-2"></i> Wzór umowy kupna</span>
-                            <i class="fas fa-download text-muted small"></i>
-                        </a>
-                        <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" data-bs-toggle="modal" data-bs-target="#contactModal" onclick="setSubject('Prośba o przesłanie oferty PDF')">
-                            <span><i class="fas fa-envelope-open-text text-success me-2"></i> Wyślij ofertę na e-mail</span>
-                            <i class="fas fa-paper-plane text-muted small"></i>
+                        {% if vehicle.images.exists %}
+                        <button class="carousel-control-prev" type="button" data-bs-target="#vehicleCarousel" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
                         </button>
-                    </div>
-                </div>
-
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center mb-3">
-                            {% if vehicle.branch.logo %}
-                                <img src="{{ vehicle.branch.logo.url }}" class="me-3" style="width: 50px; height: auto;">
-                            {% endif %}
-                            <div>
-                                <div class="small text-muted text-uppercase">Sprzedający</div>
-                                <h6 class="fw-bold mb-0">
-                                    {% if vehicle.branch %}
-                                        {{ vehicle.branch.name }}
-                                    {% else %}
-                                        Drupeo Komis
-                                    {% endif %}
-                                </h6>
-                                <div class="small text-muted"><i class="fas fa-map-marker-alt me-1"></i> {{ vehicle.branch.city }}</div>
-                            </div>
-                        </div>
-                        {% if vehicle.branch.google_map_link %}
-                            <a href="{{ vehicle.branch.google_map_link }}" target="_blank" class="btn btn-outline-secondary btn-sm w-100">
-                                <i class="fas fa-map-marked-alt me-2"></i> Jak dojechać?
-                            </a>
+                        <button class="carousel-control-next" type="button" data-bs-target="#vehicleCarousel" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        </button>
                         {% endif %}
                     </div>
                 </div>
 
-            </div> </div>
-    </div>
-</div>
-
-<div class="modal fade" id="contactModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Napisz do nas</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <form method="post" action="{% url 'vehicle_detail' vehicle.slug %}">
-                    {% csrf_token %}
-                    {{ form.as_p }}
-                    
-                    <div class="d-grid mt-4">
-                        <button type="submit" class="btn btn-primary fw-bold">
-                            <i class="fas fa-paper-plane me-2"></i> Wyślij wiadomość
-                        </button>
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                    <h4 class="fw-bold mb-4">Parametry Techniczne</h4>
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 bg-white rounded-3 border text-center h-100">
+                                <div class="text-muted small text-uppercase fw-bold mb-1">Rocznik</div>
+                                <div class="fw-bold">{{ vehicle.year }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 bg-white rounded-3 border text-center h-100">
+                                <div class="text-muted small text-uppercase fw-bold mb-1">Przebieg</div>
+                                <div class="fw-bold">{{ vehicle.mileage|intcomma }} km</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 bg-white rounded-3 border text-center h-100">
+                                <div class="text-muted small text-uppercase fw-bold mb-1">Paliwo</div>
+                                <div class="fw-bold">{{ vehicle.fuel_type.name }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 bg-white rounded-3 border text-center h-100">
+                                <div class="text-muted small text-uppercase fw-bold mb-1">Pojemność</div>
+                                <div class="fw-bold">{{ vehicle.capacity|default:"-" }} cm³</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 bg-white rounded-3 border text-center h-100">
+                                <div class="text-muted small text-uppercase fw-bold mb-1">Moc</div>
+                                <div class="fw-bold">{{ vehicle.power|default:"-" }} KM</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 bg-white rounded-3 border text-center h-100">
+                                <div class="text-muted small text-uppercase fw-bold mb-1">Skrzynia</div>
+                                <div class="fw-bold">{{ vehicle.gearbox.name|default:"-" }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 bg-white rounded-3 border text-center h-100">
+                                <div class="text-muted small text-uppercase fw-bold mb-1">Napęd</div>
+                                <div class="fw-bold">{{ vehicle.drive_type.name|default:"-" }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 bg-white rounded-3 border text-center h-100">
+                                <div class="text-muted small text-uppercase fw-bold mb-1">VIN</div>
+                                <div class="fw-bold text-break small">{{ vehicle.vin|default:"-" }}</div>
+                            </div>
+                        </div>
                     </div>
-                </form>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                    <h4 class="fw-bold mb-3">Opis Pojazdu</h4>
+                    <div class="text-secondary lh-lg">
+                        {{ vehicle.description|safe|linebreaks }}
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <h5 class="fw-bold mb-3">Dokumenty</h5>
+                    <div class="d-flex gap-3">
+                        <a href="{% url 'generate_offer_pdf' vehicle.slug %}" target="_blank" class="btn btn-outline-danger border-2 fw-bold">
+                            <i class="fas fa-file-pdf me-2"></i> Pobierz Ofertę
+                        </a>
+                    </div>
+                </div>
+
             </div>
+
+            <div class="col-lg-4">
+                <div class="sticky-top" style="top: 20px; z-index: 10;">
+                    
+                    <div class="card border-0 shadow-sm rounded-4 mb-4 bg-primary text-white overflow-hidden">
+                        <div class="card-body p-4 text-center position-relative">
+                            <div class="small text-white-50 text-uppercase fw-bold mb-1">Cena Brutto</div>
+                            <h2 class="display-5 fw-bold mb-3">{{ vehicle.price|floatformat:0|intcomma }} PLN</h2>
+                            
+                            <div class="d-grid gap-2">
+                                <a href="#contact-form" class="btn btn-light fw-bold text-primary shadow-sm">
+                                    <i class="fas fa-envelope me-2"></i> Zapytaj o Ofertę
+                                </a>
+                                <button type="button" class="btn btn-outline-light fw-bold" data-bs-toggle="modal" data-bs-target="#financingModal">
+                                    <i class="fas fa-calculator me-2"></i> Oblicz Ratę
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if vehicle.caretaker %}
+                    <div class="card border-0 shadow-sm rounded-4 mb-4">
+                        <div class="card-body p-4">
+                            <h6 class="text-muted text-uppercase fw-bold small mb-3">Opiekun Oferty</h6>
+                            <div class="d-flex align-items-center mb-3">
+                                
+                                <div class="me-3">
+                                    {% if vehicle.caretaker.profile.photo %}
+                                        <img src="{{ vehicle.caretaker.profile.photo.url }}" 
+                                             class="rounded-circle border" 
+                                             alt="Opiekun" 
+                                             style="width: 60px; height: 60px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center border" 
+                                             style="width: 60px; height: 60px;">
+                                            <i class="fas fa-user-tie fa-2x text-secondary"></i>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">{{ vehicle.caretaker.first_name }} {{ vehicle.caretaker.last_name }}</h5>
+                                    <div class="text-muted small">
+                                        {{ vehicle.caretaker.profile.position|default:"Doradca Handlowy" }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr class="opacity-10 my-3">
+                            
+                            <div class="d-grid gap-2">
+                                {% if vehicle.caretaker.profile.phone %}
+                                    <a href="tel:{{ vehicle.caretaker.profile.phone }}" class="btn btn-outline-dark fw-bold text-start">
+                                        <i class="fas fa-phone-alt me-3 text-primary"></i> {{ vehicle.caretaker.profile.phone }}
+                                    </a>
+                                {% endif %}
+                                
+                                <a href="mailto:{{ vehicle.caretaker.email }}" class="btn btn-outline-dark fw-bold text-start">
+                                    <i class="fas fa-envelope me-3 text-primary"></i> Napisz E-mail
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="card border-0 shadow-sm rounded-4" id="contact-form">
+                        <div class="card-body p-4">
+                            <h5 class="fw-bold mb-3">Napisz do nas</h5>
+                            <form method="post" action=""> 
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <input type="text" name="name" class="form-control bg-light border-0 py-3" placeholder="Imię i Nazwisko" required>
+                                </div>
+                                <div class="mb-3">
+                                    <input type="tel" name="phone" class="form-control bg-light border-0 py-3" placeholder="Numer Telefonu" required>
+                                </div>
+                                <div class="mb-3">
+                                    <input type="email" name="email" class="form-control bg-light border-0 py-3" placeholder="Adres E-mail" required>
+                                </div>
+                                <div class="mb-3">
+                                    <textarea name="message" class="form-control bg-light border-0" rows="3" placeholder="Dzień dobry, jestem zainteresowany..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100 fw-bold py-2">Wyślij Wiadomość</button>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
         </div>
     </div>
 </div>
-
-<script>
-// 1. Skrypt do odsłaniania numeru
-function revealPhone() {
-    document.getElementById('showPhoneBtn').classList.add('d-none');
-    document.getElementById('actualPhone').classList.remove('d-none');
-}
-
-// 2. Skrypt do zmiany tematu (np. dla prośby o PDF)
-function setSubject(text) {
-    // Próbujemy znaleźć pole 'message' lub inne (zależy jak nazwano pola w ContactForm)
-    // Zakładam standardowe pole textarea
-    let msgField = document.querySelector('textarea[name="message"]');
-    if(msgField) {
-        msgField.value = text + " dla pojazdu: {{ vehicle.title }}. \n";
-    }
-}
-
-// 3. Kalkulator (Ten co działał)
-document.addEventListener('DOMContentLoaded', function() {
-    const priceInput = document.getElementById('vehiclePrice');
-    const ownInput = document.getElementById('ownContribution');
-    const ownRange = document.getElementById('ownContributionRange');
-    const monthsRange = document.getElementById('monthsRange');
-    const monthsDisplay = document.getElementById('monthsDisplay');
-    const resultDisplay = document.getElementById('monthlyInstallment');
-
-    const INTEREST_RATE = 0.0999; 
-
-    if(!priceInput || !ownInput) return;
-
-    function calculate() {
-        let priceStr = priceInput.value.replace(',', '.');
-        const price = parseFloat(priceStr);
-        let own = parseFloat(ownInput.value);
-        const months = parseInt(monthsRange.value);
-
-        if (own > price) { own = price; ownInput.value = price; }
-        if (own < 0) { own = 0; ownInput.value = 0; }
-        ownRange.value = own;
-
-        const loanAmount = price - own;
-        if (loanAmount <= 0) {
-            resultDisplay.innerText = "0";
-            return;
-        }
-
-        const r = INTEREST_RATE / 12;
-        const installment = loanAmount * ( (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1) );
-        
-        // Formatowanie ze spacjami
-        resultDisplay.innerText = Math.round(installment).toLocaleString('pl-PL');
-        monthsDisplay.innerText = months;
-    }
-
-    ownInput.addEventListener('input', calculate);
-    ownRange.addEventListener('input', function() {
-        ownInput.value = this.value;
-        calculate();
-    });
-    monthsRange.addEventListener('input', calculate);
-
-    // Init
-    let priceStr = priceInput.value.replace(',', '.');
-    const startOwn = Math.round(parseFloat(priceStr) * 0.1);
-    ownInput.value = startOwn;
-    ownRange.value = startOwn;
-    calculate();
-});
-</script>
 
 {% endblock %}

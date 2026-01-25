@@ -5,4 +5,5 @@ class InventoryConfig(AppConfig):
     name = 'inventory'
 
     def ready(self):
+        # TA LINIA JEST NAJWAŻNIEJSZA - BEZ NIEJ MAILE NIE RUSZĄ AUTOMATYCZNIE!
         import inventory.signals
